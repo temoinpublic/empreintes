@@ -73,6 +73,19 @@ test('un verdict pose sort la version de l attente, et seul change la fait parai
 	await noterJugements({ db, corps: { methode: 2, jugements: [{ recu: recuDe('b'), verdict: 'reecrit' }] }, maintenant: new Date('2026-10-26T05:40:00Z') });
 	assert.deepEqual({ ...db.sqlite.prepare('SELECT verdict, methode, jour FROM jugement WHERE recu = ?').get(recuDe('b')) }, { verdict: 'reecrit', methode: 2, jour: '2026-10-26' });
 	assert.deepEqual((await actesDisparus({ db })).remplaces, []);
+	// Un renvoi tardif de la methode 1 ne defait pas le verdict de la methode 2.
+	await noterJugements({ db, corps: { methode: 1, jugements: [{ recu: recuDe('b'), verdict: 'change' }] }, maintenant: new Date('2026-10-27T05:40:00Z') });
+	assert.equal(db.sqlite.prepare('SELECT methode FROM jugement WHERE recu = ?').get(recuDe('b')).methode, 2);
+});
+
+test('un recu en tableau est refuse, et un envoi qui casse ne pose aucun verdict', async () => {
+	const db = base(ACTES);
+	const tableau = await noterJugements({ db, corps: { methode: 1, jugements: [{ recu: [recuDe('b')], verdict: 'change' }] } });
+	assert.equal(tableau.statut, 400);
+	assert.deepEqual((await lire(await noterJugements({ db, corps: { methode: 1, jugements: [] } }))).ecrits, { change: 0, reecrit: 0, indecis: 0 });
+	const casse = { ...db, batch: async () => { throw new Error('D1 coupee'); } };
+	await assert.rejects(noterJugements({ db: casse, corps: { methode: 1, jugements: [{ recu: recuDe('b'), verdict: 'change' }] } }), /D1 coupee/);
+	assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM jugement').get().n, 0);
 });
 
 test('plus de verdicts qu une instruction n en lie s ecrivent tous', async () => {

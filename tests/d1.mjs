@@ -15,7 +15,10 @@ export function baseDeTest() {
 				first: async () => instruction.get(...args) ?? null,
 				all: async () => ({ results: instruction.all(...args) }),
 				run: async () => ({ meta: { changes: Number(instruction.run(...args).changes) } }),
-				executer: () => ({ results: instruction.all(...args) })
+				executer: () => {
+					const results = instruction.all(...args);
+					return { results, meta: { changes: Number(sqlite.prepare('SELECT changes() AS n').get().n) } };
+				}
 			};
 			return lie;
 		},
