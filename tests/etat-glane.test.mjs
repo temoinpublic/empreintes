@@ -56,6 +56,18 @@ test('une ecriture interrompue laisse l ancien etat entier', () => {
 	assert.deepEqual(fs.readdirSync(path.dirname(chemin)), ['glane.json'], 'le voisin d une ecriture ratee s efface');
 });
 
+test('un voisin laisse par un arret brutal s efface, et une ecriture qui n avance pas leve', () => {
+	const chemin = path.join(dossier(), 'glane.json');
+	fs.writeFileSync(`${chemin}.12345.tmp`, '{"pdfs":{');
+	ecrireLEtat(fs, chemin, { pdfs: { a: { id: 1 } } });
+	assert.deepEqual(fs.readdirSync(path.dirname(chemin)), ['glane.json']);
+	const muet = { ...fs, writeSync: () => 0 };
+	assert.throws(() => ecrireLEtat(muet, chemin, { pdfs: { b: {} } }), /sans octet ecrit/);
+	let synchronise = false;
+	ecrireLEtat({ ...fs, fsyncSync: (fd) => { synchronise = true; fs.fsyncSync(fd); } }, chemin, { pdfs: {} });
+	assert.ok(synchronise, 'le contenu touche le disque avant le renommage');
+});
+
 test('un etat ecrit d un bloc par la version d avant se relit tel quel', async () => {
 	assert.deepEqual(await lireLEtat([JSON.stringify(ETAT)]), ETAT);
 	assert.deepEqual(await lireLEtat(['{', '"pdfs":{}', '}']), { pdfs: {} });

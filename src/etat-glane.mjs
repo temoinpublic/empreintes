@@ -6,6 +6,8 @@
 // Le fichier reste un JSON valide (un retour a la ligne est un blanc) : tout
 // lecteur qui fait `JSON.parse` du fichier entier le lit comme avant.
 
+import path from 'node:path';
+
 const LOT_OCTETS = 1 << 20;
 
 /** Les lignes de l'etat : chaque objet de premier niveau s'ouvre sur sa ligne, puis une ligne par entree. */
@@ -31,7 +33,21 @@ const estUnObjet = (v) => v !== null && typeof v === 'object' && !Array.isArray(
 
 /** Ecrit tous les octets : `writeSync` peut en ecrire moins sans lever. */
 function ecrireTout(fs, fd, octets) {
-	for (let fait = 0; fait < octets.length; ) fait += fs.writeSync(fd, octets, fait, octets.length - fait);
+	for (let fait = 0; fait < octets.length; ) {
+		const n = fs.writeSync(fd, octets, fait, octets.length - fait);
+		// Zero octet ecrit ne fait pas avancer la boucle : elle tournerait sans fin.
+		if (n <= 0) throw new Error('etat de la glane : ecriture interrompue sans octet ecrit');
+		fait += n;
+	}
+}
+
+/** Les voisins qu'un arret brutal a laisses : le `catch` ne les a jamais vus. */
+function effacerLesVoisins(fs, chemin) {
+	const dossier = path.dirname(chemin);
+	const prefixe = `${path.basename(chemin)}.`;
+	for (const nom of fs.readdirSync(dossier)) {
+		if (nom.startsWith(prefixe) && nom.endsWith('.tmp')) fs.rmSync(path.join(dossier, nom), { force: true });
+	}
 }
 
 /**
@@ -41,6 +57,7 @@ function ecrireTout(fs, fd, octets) {
  * acces disque.
  */
 export function ecrireLEtat(fs, chemin, etat, { lot = LOT_OCTETS } = {}) {
+	effacerLesVoisins(fs, chemin);
 	const voisin = `${chemin}.${process.pid}.tmp`;
 	const fd = fs.openSync(voisin, 'w');
 	try {
@@ -57,6 +74,8 @@ export function ecrireLEtat(fs, chemin, etat, { lot = LOT_OCTETS } = {}) {
 				}
 			}
 			if (octets) ecrireTout(fs, fd, Buffer.from(tampon.join('')));
+			// Sur le disque avant le renommage : une coupure ne laisse pas un etat vide a sa place.
+			fs.fsyncSync(fd);
 		} finally {
 			fs.closeSync(fd);
 		}
