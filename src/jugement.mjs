@@ -44,7 +44,7 @@ function erreursDeLEnvoi(corps) {
 	if (corps === null || typeof corps !== 'object' || !Array.isArray(corps.jugements)) return ['un objet { methode, jugements } attendu'];
 	if (!Number.isInteger(corps.methode) || corps.methode < 1) return ['methode : un entier positif, celui de la regle du juge'];
 	if (corps.jugements.length > JUGEMENTS_MAX) return [`au plus ${JUGEMENTS_MAX} jugements par envoi`];
-	if (!corps.jugements.every((j) => j !== null && typeof j === 'object' && HEX64.test(j.recu) && VERDICTS.includes(j.verdict))) return [`jugements : des { recu (64 hex), verdict (${VERDICTS.join(', ')}) }`];
+	if (!corps.jugements.every((j) => j !== null && typeof j === 'object' && typeof j.recu === 'string' && HEX64.test(j.recu) && VERDICTS.includes(j.verdict))) return [`jugements : des { recu (64 hex), verdict (${VERDICTS.join(', ')}) }`];
 	if (new Set(corps.jugements.map((j) => j.recu)).size !== corps.jugements.length) return ['un recu juge deux fois'];
 	return [];
 }
@@ -58,18 +58,20 @@ export async function noterJugements({ db, corps, maintenant = new Date() }) {
 	const erreurs = erreursDeLEnvoi(corps);
 	if (erreurs.length) return refus(400, 'jugements illisibles', erreurs);
 	const jour = jourDe(maintenant);
-	const ecrits = {};
+	const lots = [];
 	for (const verdict of VERDICTS) {
 		const ids = corps.jugements.filter((j) => j.verdict === verdict).map((j) => j.recu);
-		ecrits[verdict] = 0;
-		for (let i = 0; i < ids.length; i += PAR_INSTRUCTION) {
-			const lot = ids.slice(i, i + PAR_INSTRUCTION);
-			const r = await db
-				.prepare(`INSERT INTO jugement (recu, verdict, methode, jour) SELECT recu, ?, ?, ? FROM acte WHERE recu IN (${lot.map(() => '?').join(', ')}) ON CONFLICT (recu) DO UPDATE SET verdict = excluded.verdict, methode = excluded.methode, jour = excluded.jour`)
-				.bind(verdict, corps.methode, jour, ...lot)
-				.run();
-			ecrits[verdict] += r.meta.changes;
-		}
+		for (let i = 0; i < ids.length; i += PAR_INSTRUCTION) lots.push({ verdict, ids: ids.slice(i, i + PAR_INSTRUCTION) });
 	}
+	// Une methode plus ancienne, un renvoi tardif, ne defait pas un verdict plus recent.
+	const instructions = lots.map(({ verdict, ids }) =>
+		db
+			.prepare(`INSERT INTO jugement (recu, verdict, methode, jour) SELECT recu, ?, ?, ? FROM acte WHERE recu IN (${ids.map(() => '?').join(', ')}) ON CONFLICT (recu) DO UPDATE SET verdict = excluded.verdict, methode = excluded.methode, jour = excluded.jour WHERE excluded.methode >= jugement.methode`)
+			.bind(verdict, corps.methode, jour, ...ids)
+	);
+	// Tout ou rien : un envoi qui echoue au milieu ne laisse pas la moitie des verdicts poses.
+	const resultats = instructions.length ? await db.batch(instructions) : [];
+	const ecrits = Object.fromEntries(VERDICTS.map((v) => [v, 0]));
+	resultats.forEach((r, i) => (ecrits[lots[i].verdict] += r.meta.changes));
 	return reponse(200, { jour, ecrits });
 }
