@@ -66,7 +66,7 @@ for (const id of ids) {
 	const r = await lireReleve(id);
 	tours.push(resumeDe(r, ancrages.tours?.[id], fichiers, fs.statSync(path.join(DONNEES, fichierPublie(id))).size, fichiers.includes(`${id}.json`) ? null : lireJson(path.join(DONNEES, `${id}.delta.json`)).base));
 	indexEnCours.ajouter(r);
-	versionsTemoin.ajouter(r);
+	versionsTemoin.ajouter(r, fichierPublie(id));
 }
 
 fs.rmSync(DIST, { recursive: true, force: true });

@@ -172,6 +172,22 @@ export async function tourneeDesFlux({ db, maintenant = new Date(), temoin = tem
 	return { flux: suivis.length, lectures: budget - reste };
 }
 
+/** La tournee passe chaque heure : trois sans lecture d'un flux du, et la sonde le dit. */
+export const TOURNEE_EN_RETARD_MS = 3 * 3600 * 1000;
+
+/**
+ * Le constat d'une tournee des flux qui ne passe plus, ou null. Les inscriptions
+ * reussissent sans elle, et aucun article ne serait plus date : sans ce constat,
+ * /health restait vert (audit Codex du 2026-11-17).
+ */
+export async function tourneeEnRetard({ db, maintenant = new Date() }) {
+	const jour = jourDe(maintenant.toISOString());
+	const dus = await un(db, 'SELECT COUNT(*) AS n, MAX(lu) AS lu FROM flux WHERE retire IS NULL AND (reprise IS NULL OR reprise <= ?)', jour);
+	if (!dus || Number(dus.n) === 0) return null;
+	const depuis = dus.lu ? maintenant.getTime() - Date.parse(dus.lu) : Infinity;
+	return depuis > TOURNEE_EN_RETARD_MS ? `tournee des flux : aucun flux lu depuis ${dus.lu ?? 'leur inscription'}` : null;
+}
+
 /** Au plus tant de versions sur le registre public d'un editeur ; le compte dit les autres. */
 export const REGISTRE_MAX = 2000;
 

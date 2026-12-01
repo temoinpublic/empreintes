@@ -97,6 +97,10 @@ const TEXTES = {
 		absent: { fr: 'absent du relevé', de: 'nicht im Protokoll' },
 		racine: { fr: 'Racine du tour', de: 'Wurzel der Runde' },
 		jamais: { fr: 'Ce document n’a jamais été daté ici', de: 'Dieses Dokument wurde hier nie datiert' },
+		depotsMuets: {
+			fr: `La recherche des dépôts ne répond pas${NBSP}: seuls les tours du journal sont vérifiés ici.`,
+			de: 'Die Suche nach Einreichungen antwortet nicht: hier werden nur die Runden des Journals geprüft.'
+		},
 		authentique: { fr: (j) => `Reçu authentique${NBSP}: document daté du ${j}`, de: (j) => `Echter Beleg: Dokument datiert am ${j}` },
 		inconnu: { fr: 'Reçu inconnu', de: 'Unbekannter Beleg' },
 		recalcule: {

@@ -38,7 +38,9 @@ test('une panne de lecture ne se lit pas comme une absence', () => {
 	const verifier = source.slice(source.indexOf('async function verifier('), source.indexOf('/** Le fichier lu comme'));
 	assert.doesNotMatch(verifier, /\.ok \? /, 'aucune reponse en echec lue comme vide');
 	assert.match(verifier, /absentSur404\(r, /);
-	assert.match(verifier, /absentSur404\(d, /);
+	// Le registre des depots passe par absentSur404 ; sa panne se dit « ne repond pas », jamais « jamais date » (audit Codex du 2026-11-17).
+	assert.match(verifier, /await depotsDe\(d\)/);
+	assert.match(source, /return await absentSur404\(reponse, \[\], '\/api\/depots'\);/);
 	const recu = source.slice(source.indexOf('async function verifierLeRecu('), source.indexOf('/** La ligne publique'));
 	assert.match(recu, /await ligneDuRecu\(id\)/, 'le recu passe par la lecture qui distingue 404 et panne');
 	assert.match(source, /if \(reponse\.status === 404\) return absent;\n\tif \(!reponse\.ok\) throw/);

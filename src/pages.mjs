@@ -1332,6 +1332,9 @@ export function pageAttente(issue, offre = 'marches-publics') {
 }
 
 /** Une version d'une source temoin (Memento, D-205) : l'empreinte datee, le tour, et la copie du temoin tiers. Francais seulement. */
+/** Le fichier publie du releve d'une version Memento, plein ou en delta ; un index d'avant ce champ ne portait que des pleins. */
+export const fichierDuReleve = (v) => v.releve ?? `${v.tour}.json`;
+
 export function pageMemento({ nom, url, version, position, total, temoin }) {
 	const e = EDITIONS.fr;
 	const quand = dateHeure(version.instant);
@@ -1346,7 +1349,7 @@ export function pageMemento({ nom, url, version, position, total, temoin }) {
 <table class="doc">
 <tr><th>Adresse</th><td><a href="${adresse}" rel="nofollow">${adresse}</a></td></tr>
 <tr><th>Empreinte SHA-256</th><td><code>${version.sha256}</code></td></tr>
-<tr><th>Tour du journal</th><td><a href="/empreintes/${version.tour}.json">${version.tour}</a></td></tr>
+<tr><th>Tour du journal</th><td><a href="/empreintes/${echapper(fichierDuReleve(version))}">${version.tour}</a></td></tr>
 <tr><th>Jour de lecture</th><td>${version.jour ?? '-'}</td></tr>
 <tr><th>Copie du témoin</th><td><a href="${echapper(temoin)}" rel="nofollow">Internet Archive, au plus près de cet instant</a></td></tr>
 </table>

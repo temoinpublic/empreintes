@@ -184,17 +184,28 @@ async function absentSur404(reponse, absent, chemin) {
 	return reponse.json();
 }
 
+/** Les depots d'une empreinte, ou null quand l'API ne repond pas : sa panne ne prive pas du verdict du journal statique. */
+async function depotsDe(reponse) {
+	if (reponse === null) return null;
+	try {
+		return await absentSur404(reponse, [], '/api/depots');
+	} catch {
+		return null;
+	}
+}
+
 async function verifier(empreinte, sortie) {
-	const [r, d] = await Promise.all([fetch(`/index/${empreinte.slice(0, 2)}.json`), fetch(`/api/depots/${empreinte}`)]);
+	const [r, d] = await Promise.all([fetch(`/index/${empreinte.slice(0, 2)}.json`), fetch(`/api/depots/${empreinte}`).catch(() => null)]);
 	const vus = (await absentSur404(r, {}, '/index'))[empreinte] ?? [];
-	const deposes = await absentSur404(d, [], '/api/depots');
-	if (vus.length === 0 && deposes.length === 0) {
-		sortie.innerHTML = `<article class="ko"><h2>${t.jamais}</h2></article>`;
+	const deposes = await depotsDe(d);
+	const muets = deposes === null ? `<article class="ko"><p>${t.depotsMuets}</p></article>` : '';
+	if (vus.length === 0 && (deposes ?? []).length === 0) {
+		sortie.innerHTML = muets || `<article class="ko"><h2>${t.jamais}</h2></article>`;
 		return;
 	}
 	const constats = await Promise.all(vus.map((vu) => constat(empreinte, vu)));
 	const garder = vus.length ? `<p class="garder"><button type="button" data-garder="${empreinte}">${t.garder}</button></p>` : '';
-	sortie.innerHTML = [...deposes.map(depot), ...constats, garder].join('');
+	sortie.innerHTML = [...(deposes ?? []).map(depot), ...constats, muets, garder].join('');
 }
 
 /** Le fichier lu comme un objet JSON, s'il en est un ; null pour tout autre document. */
