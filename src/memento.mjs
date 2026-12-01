@@ -9,7 +9,7 @@
 //   /memento/<tour>/<adresse>         une version : `Memento-Datetime`, liens original, timegate, timemap
 
 import { instantDe } from './journal.mjs';
-import { pageMemento } from './pages.mjs';
+import { fichierDuReleve, pageMemento } from './pages.mjs';
 
 export const CHEMIN = '/memento';
 /** La liste des sources temoin que l'entrepot publie avec le journal. */
@@ -35,7 +35,8 @@ export function creerLesVersions(sources) {
 	}
 	const noms = Object.keys(index);
 	return {
-		ajouter(releve) {
+		// `fichier` : le releve tel qu'il est publie, plein ou en delta (D-158) ; le lien d'une version y mene.
+		ajouter(releve, fichier = `${releve.id}.json`) {
 			if (!noms.length) return;
 			const parCle = new Map();
 			for (const f of releve.feuilles) if (index[f.cle]) parCle.set(f.cle, f);
@@ -48,7 +49,7 @@ export function creerLesVersions(sources) {
 					derniere.dernier = releve.id;
 					continue;
 				}
-				versions.push({ sha256: f.sha256, jour: f.jour ?? null, tour: releve.id, instant: instantDe(releve.id), racine: releve.racine, dernier: releve.id });
+				versions.push({ sha256: f.sha256, jour: f.jour ?? null, tour: releve.id, instant: instantDe(releve.id), racine: releve.racine, dernier: releve.id, ...(fichier === `${releve.id}.json` ? {} : { releve: fichier }) });
 			}
 		},
 		index: () => index
@@ -166,7 +167,7 @@ export function reponse(index, url, { acceptDatetime = null, accept = '' } = {})
 		'cache-control': 'public, max-age=3600'
 	};
 	if (/application\/json/.test(accept)) {
-		const corps = { source: source.nom, url: source.url, tour: v.tour, instant: v.instant, jour: v.jour, sha256: v.sha256, racine: v.racine, dernier: v.dernier, releve: `${base}/empreintes/${v.tour}.json`, temoin: copieDuTemoin(source.url, v.instant) };
+		const corps = { source: source.nom, url: source.url, tour: v.tour, instant: v.instant, jour: v.jour, sha256: v.sha256, racine: v.racine, dernier: v.dernier, releve: `${base}/empreintes/${fichierDuReleve(v)}`, temoin: copieDuTemoin(source.url, v.instant) };
 		return { statut: 200, entetes: { ...entetes, 'content-type': 'application/json; charset=utf-8' }, corps: `${JSON.stringify(corps, null, 1)}\n` };
 	}
 	const corps = pageMemento({ nom: source.nom, url: source.url, version: v, position: position + 1, total: source.versions.length, temoin: copieDuTemoin(source.url, v.instant) });

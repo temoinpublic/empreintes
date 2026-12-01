@@ -196,3 +196,17 @@ test('les liens Memento restent en https quand le mandataire passe la demande en
 	assert.match(reponse(index, `http://temoinpublic.fr/memento/timegate/${QUALIOPI}`).entetes.location, /^\/memento\/\d{8}T\d{6}Z\/https:\/\//, 'le TimeGate redirige en relatif');
 	assert.match(reponse(index, `http://localhost:8788/memento/timemap/link/${QUALIOPI}`).corps, /<http:\/\/localhost:8788\/memento\/timegate\//);
 });
+
+// 2026-11-17 (audit Codex, angle 2) : une version vue dans un tour publie en delta menait a un releve plein absent.
+test('une version vue dans un tour en delta mene au fichier delta publie', () => {
+	const v = creerLesVersions(SOURCES);
+	v.ajouter(RELEVES[0]);
+	v.ajouter(RELEVES[2], '20261003T040000Z.delta.json');
+	const index = v.index();
+	const json = JSON.parse(reponse(index, `${SITE}/memento/20261003T040000Z/${QUALIOPI}`, { accept: 'application/json' }).corps);
+	assert.equal(json.releve, `${SITE}/empreintes/20261003T040000Z.delta.json`);
+	const page = reponse(index, `${SITE}/memento/20261003T040000Z/${QUALIOPI}`).corps;
+	assert.match(page, /href="\/empreintes\/20261003T040000Z\.delta\.json"/);
+	const ancien = JSON.parse(reponse(index, `${SITE}/memento/20261001T040000Z/${QUALIOPI}`, { accept: 'application/json' }).corps);
+	assert.equal(ancien.releve, `${SITE}/empreintes/20261001T040000Z.json`);
+});

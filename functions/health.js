@@ -5,6 +5,7 @@ import { etatDeLApi } from '../src/client.mjs';
 import { juger, lireLaTete, sansTete, teteEnMemoire } from '../src/deploiement.mjs';
 import { MARQUE, baseCoupee, lectureCoupee } from '../src/exercice.mjs';
 import { jouerLesParcours } from '../src/parcours.mjs';
+import { tourneeEnRetard } from '../src/suivi.mjs';
 
 async function lireAsset(env, url, chemin) {
 	const r = await env.ASSETS.fetch(new URL(chemin, url));
@@ -48,11 +49,15 @@ export async function corpsDeLaSante({ request, env, coupe = [], garder = true }
 	const lire = coupe.includes('verificateur') ? lectureCoupee : (chemin) => env.ASSETS.fetch(new URL(chemin, request.url));
 	const db = env.DEPOTS && coupe.includes('depot') ? baseCoupee() : env.DEPOTS;
 	const lireTete = coupe.includes('tete') ? teteCoupee : (env.LIRE_TETE ?? teteGardee);
-	const [deploiement, parcours] = await Promise.all([jugerLeDeploiement(lireTete, version), jouerLesParcours({ lire, tours, db, garder })]);
+	const [deploiement, parcours, retard] = await Promise.all([
+		jugerLeDeploiement(lireTete, version),
+		jouerLesParcours({ lire, tours, db, garder }),
+		env.DEPOTS ? tourneeEnRetard({ db: env.DEPOTS }).catch(() => null) : null
+	]);
 	return {
 		service: 'empreintes',
-		alerte: pire(pire(journal.alerte, deploiement.niveau), parcours.niveau),
-		constats: [...journal.constats, ...(deploiement.constat ? [deploiement.constat] : []), ...parcours.constats],
+		alerte: pire(pire(pire(journal.alerte, deploiement.niveau), parcours.niveau), retard ? 'attention' : 'ok'),
+		constats: [...journal.constats, ...(deploiement.constat ? [deploiement.constat] : []), ...parcours.constats, ...(retard ? [retard] : [])],
 		echecs_des_sondes: [...(deploiement.echec ? [deploiement.echec] : []), ...parcours.echecs],
 		// Les parcours du visiteur (D-128, P1), juges sur leur resultat : le verificateur et le depot.
 		parcours: parcours.parcours,

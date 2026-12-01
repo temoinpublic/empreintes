@@ -261,3 +261,14 @@ test('le verdict en ligne et le recu disent les trois dates, chacune avec son ga
 	assert.match(recu, /\[ligne\(d\.inscrit, T\.heure\(p\.tour\)\), ligne\(d\.horodate, horodatage\), ligne\(d\.ancre, bloc\(p\.bloc\)\)\]/);
 	assert.match(recu, /horodatageQuiCouvre\(tours, p\.tour, p\.racine,/);
 });
+
+// 2026-11-17 (audit Codex, angle 2) : une panne de /api/depots empechait tout verdict du journal statique.
+test('la page verifie le journal meme quand la recherche des depots ne repond pas', () => {
+	const source = fs.readFileSync(new URL('../public/verifier.js', import.meta.url), 'utf8');
+	const corps = source.slice(source.indexOf('async function depotsDe'), source.indexOf('/** Le fichier lu comme un objet JSON'));
+	assert.match(corps, /fetch\(`\/api\/depots\/\$\{empreinte\}`\)\.catch\(\(\) => null\)/);
+	assert.match(corps, /\} catch \{\s*return null;/);
+	assert.match(corps, /sortie\.innerHTML = muets \|\| /);
+	const textes = fs.readFileSync(new URL('../public/textes.js', import.meta.url), 'utf8');
+	assert.ok(textes.includes('La recherche des dépôts ne répond pas'));
+});

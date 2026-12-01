@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { baseDeTest } from './d1.mjs';
-import { FLUX_MAX, inscrireFlux, registreDeLEditeur, registrePrive, retirerFlux, tourneeDesFlux, idDuFlux } from '../src/suivi.mjs';
+import { FLUX_MAX, inscrireFlux, registreDeLEditeur, registrePrive, retirerFlux, tourneeDesFlux, tourneeEnRetard, idDuFlux } from '../src/suivi.mjs';
 import { pageEditeur } from '../src/pages.mjs';
 import { lireCurseur } from '../src/curseur.mjs';
 import { onRequestGet as pageDeLEditeur } from '../functions/editeur/[id].js';
@@ -285,4 +285,17 @@ test("le registre public et l'export prive se lisent par lots bornes, sans rien 
 	assert.deepEqual(reste.articles, []);
 	assert.equal(new Set([...lot.recus, ...reste.recus].map((r) => r.id)).size, 3);
 	assert.equal(lireCurseur('pas un curseur'), null);
+});
+
+test('la sonde dit une tournee des flux qui ne passe plus, et se tait sans flux du', async () => {
+	const db = baseDeTest();
+	const a = new Date('2026-11-17T12:00:00Z');
+	assert.equal(await tourneeEnRetard({ db, maintenant: a }), null);
+	db.sqlite.prepare("INSERT INTO flux (id, url, jeton, inscrit, lu) VALUES ('f1', 'https://f.fr/', 'j', '2026-11-01', '2026-11-17T11:23:00.000Z')").run();
+	assert.equal(await tourneeEnRetard({ db, maintenant: a }), null);
+	assert.match(await tourneeEnRetard({ db, maintenant: new Date('2026-11-17T16:00:00Z') }), /aucun flux lu depuis 2026-11-17T11:23/);
+	db.sqlite.prepare("UPDATE flux SET reprise = '2026-11-20'").run();
+	assert.equal(await tourneeEnRetard({ db, maintenant: new Date('2026-11-17T16:00:00Z') }), null);
+	db.sqlite.prepare("UPDATE flux SET reprise = NULL, lu = NULL").run();
+	assert.match(await tourneeEnRetard({ db, maintenant: a }), /depuis leur inscription/);
 });
