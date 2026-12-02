@@ -1,0 +1,17 @@
+{
+ "jour": "2026-12-02",
+ "evenements": [
+  {
+   "classe": "retire",
+   "source": "scpi-sogenial",
+   "url": "https://www.sogenial.fr/wp-content/uploads/2026/11/Coeur-dEurope-Dossier-de-souscription.pdf",
+   "date": "2026-12-02",
+   "http": null,
+   "avant": {
+    "jour": "2026-11-24",
+    "sha256": "288dc0a6ad718ba77aefb57eaa089b00a17622e5fb9fe7e54199ac1bda70c465"
+   },
+   "apres": null
+  }
+ ]
+}
