@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { TAILLE_CLE, TAILLE_SIGNATURE, cleBrute, cleSlhDuTour, sha256Sync, toursSansSignatureSlh, verifierSignatureSlhDuJournal, verifierSignaturesSlh, verifierSlhDsa } from '../src/slh.mjs';
 import { FICHIER_PUBLIE, verdict } from '../src/journal.mjs';
 import { signatureSlhDu } from '../scripts/verifier.mjs';
@@ -142,4 +142,15 @@ test('le verificateur en ligne de commande relit la signature d un tour sur le s
 	} finally {
 		serveur.close();
 	}
+});
+
+// 2026-12-03 : la construction copiait les `.slh` tels quels et /health ne voyait que leur presence.
+test('chaque signature post-quantique publiee tient sous la cle epinglee, contre la racine de son tour', async () => {
+	const donnees = new URL('../donnees/empreintes/', import.meta.url);
+	const ids = readdirSync(donnees).filter((f) => f.endsWith('.racine.slh')).map((f) => f.slice(0, -'.racine.slh'.length));
+	assert.ok(ids.length >= 1, 'le journal publie porte au moins une signature post-quantique');
+	const tours = ids.map((id) => ({ id, racine: readFileSync(new URL(`${id}.racine`, donnees), 'utf8').trim(), fichiers: [`${id}.racine.slh`] }));
+	const v = await verifierSignaturesSlh(tours, async (chemin) => Uint8Array.from(readFileSync(new URL(chemin.replace('/empreintes/', ''), donnees))));
+	assert.deepEqual(v.raisons, []);
+	assert.equal(v.signees, ids.length);
 });
