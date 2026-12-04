@@ -1,0 +1,17 @@
+{
+ "jour": "2026-12-04",
+ "evenements": [
+  {
+   "classe": "retire",
+   "source": "scpi-sogenial",
+   "url": "https://www.sogenial.fr/wp-content/uploads/2026/08/Note-dinformation-%E2%80%93-Coeur-dEurope.pdf",
+   "date": "2026-12-04",
+   "http": null,
+   "avant": {
+    "jour": "2026-10-11",
+    "sha256": "9a07bcb92ba81fec9357b586f761291ef2b02c183143d99fe6a6c093d4b865bd"
+   },
+   "apres": null
+  }
+ ]
+}
