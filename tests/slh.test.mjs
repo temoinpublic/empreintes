@@ -144,7 +144,7 @@ test('le verificateur en ligne de commande relit la signature d un tour sur le s
 	}
 });
 
-// 2026-12-03 (audit Codex du 2026-12-03) : la construction copiait les `.slh` tels quels et /health ne voyait que leur presence.
+// 2026-12-03 : la construction copiait les `.slh` tels quels et /health ne voyait que leur presence.
 test('chaque signature post-quantique publiee tient sous la cle epinglee, contre la racine de son tour', async () => {
 	const donnees = new URL('../donnees/empreintes/', import.meta.url);
 	const ids = readdirSync(donnees).filter((f) => f.endsWith('.racine.slh')).map((f) => f.slice(0, -'.racine.slh'.length));
