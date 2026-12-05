@@ -2894,6 +2894,30 @@
   "editeur": "Gabriel Attal (Renaissance)"
  },
  {
+  "nom": "presidentielle-2027-riner-accueil",
+  "url": "https://www.riner2027.fr/",
+  "libelle": "Accueil de la campagne",
+  "editeur": "Teddy Riner (La France qu'on veut)"
+ },
+ {
+  "nom": "presidentielle-2027-riner-actualites",
+  "url": "https://www.riner2027.fr/actualites",
+  "libelle": "Actualites de la campagne",
+  "editeur": "Teddy Riner (La France qu'on veut)"
+ },
+ {
+  "nom": "presidentielle-2027-riner-la-campagne",
+  "url": "https://www.riner2027.fr/la-campagne",
+  "libelle": "La campagne",
+  "editeur": "Teddy Riner (La France qu'on veut)"
+ },
+ {
+  "nom": "presidentielle-2027-riner-pourquoi-je-mengage",
+  "url": "https://www.riner2027.fr/pourquoi-je-mengage",
+  "libelle": "Pourquoi je m'engage",
+  "editeur": "Teddy Riner (La France qu'on veut)"
+ },
+ {
   "nom": "presidentielle-2027-rn-22-mesures",
   "url": "https://rassemblementnational.fr/22-mesures",
   "libelle": "Les 22 mesures",
@@ -3209,6 +3233,12 @@
   "nom": "presidentielle-2027-sylvain-pierre-durif-programme-pdf",
   "url": "https://elvita2027.com/documents/Programme_Sylvain_Pierre_Durif_2027Presidentielle.pdf",
   "libelle": "Programme (PDF)",
+  "editeur": "Sylvain Pierre Durif (Sans étiquette)"
+ },
+ {
+  "nom": "presidentielle-2027-sylvain-pierre-durif-programme-pdf-archive",
+  "url": "https://elvita2027.com/documents/Programme_Sylvain_Pierre_Durif_2027Presidentielle.pdf?utm_source=chatgpt.com",
+  "libelle": "Programme (PDF, archive)",
   "editeur": "Sylvain Pierre Durif (Sans étiquette)"
  },
  {
