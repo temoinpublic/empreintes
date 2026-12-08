@@ -1,5 +1,5 @@
 {
- "dernier": "20261207T221808Z",
+ "dernier": "20261208T101707Z",
  "tours": {
   "20261011T041935Z": {
    "ots": "bitcoin",
@@ -5562,11 +5562,11 @@
    "bloc": 979194
   },
   "20261207T221808Z": {
-   "ots": "calendrier",
+   "ots": "bitcoin",
    "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
    "racine": "aebef8b1ad09050fb886e7191c9ec5d83eacb74f024884c99f5b63d6f456f88c",
    "feuilles": 63825,
-   "maj": "2026-12-08T02:19:05.780Z",
+   "maj": "2026-12-08T08:46:34.807Z",
    "signature": {
     "etat": "signe",
     "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
@@ -5580,6 +5580,55 @@
    "horodatage": {
     "etat": "deja",
     "tour": "20261207T101444Z"
+   },
+   "bloc": 979253
+  },
+  "20261208T041446Z": {
+   "ots": "bitcoin",
+   "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
+   "racine": "111400ce8c59a5e291657f4d5fa3cf1f68ea6f0785bf7b2119e4ca3e945439fc",
+   "feuilles": 63866,
+   "maj": "2026-12-08T14:50:32.782Z",
+   "signature": {
+    "etat": "signe",
+    "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
+    "sigT": "2026-12-08T08:46:34Z"
+   },
+   "signatureSlh": {
+    "etat": "signe",
+    "cle": "c1eccce60b9e07019b60e86f8c65836332a302f5140e09df54e7c762bc989f9c",
+    "octets": 7856
+   },
+   "horodatage": {
+    "etat": "fait",
+    "instant": "2026-12-08T08:46:39.000Z",
+    "serie": "0xEFF9640CB9E381741CD5A554EDF55F1484772778",
+    "politique": "0.4.0.2023.1.1",
+    "signataire": "DirName:/C=ES/O=Sectigo (Europe) SL/CN=Sectigo Qualified Time Stamping Signer #3",
+    "prestataire": "timestamp.sectigo.com",
+    "verifie": true
+   },
+   "bloc": 979265
+  },
+  "20261208T101707Z": {
+   "ots": "calendrier",
+   "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
+   "racine": "e5cd2d5db5d8f98169cdc0fa402fbc6ec7daf534e60a764338a6b345c1678ab9",
+   "feuilles": 64826,
+   "maj": "2026-12-08T14:50:32.782Z",
+   "signature": {
+    "etat": "signe",
+    "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
+    "sigT": "2026-12-08T14:50:32Z"
+   },
+   "signatureSlh": {
+    "etat": "signe",
+    "cle": "c1eccce60b9e07019b60e86f8c65836332a302f5140e09df54e7c762bc989f9c",
+    "octets": 7856
+   },
+   "horodatage": {
+    "etat": "deja",
+    "tour": "20261208T041446Z"
    }
   }
  }
