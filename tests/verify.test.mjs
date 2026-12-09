@@ -62,6 +62,7 @@ test('hors de changedon, la verification anglaise n existe pas', async () => {
 	assert.equal(await servirVerify(new Request(`https://temoinpublic.fr/verify/${SHA}`), lecteurs()), null);
 	assert.equal(await servirVerify(par(`/verify/${SHA}`, 'datumszeuge.de'), lecteurs()), null);
 	assert.ok(parChangedon(new Request('https://changedon.com/verify')));
+	assert.ok(parChangedon(new Request('https://temoinpublic.fr/verify', { headers: { 'x-changedon-host': 'changedon.com' } })));
 	assert.equal(jourEn('2026-01-31'), '31 January 2026');
 	assert.equal(instantDuTour('20261208T041446Z'), '2026-12-08 04:14 UTC');
 });
