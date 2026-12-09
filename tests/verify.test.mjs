@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { HOTE_CHANGEDON, instantDuTour, jourEn, parChangedon, servirVerify } from '../src/verify.mjs';
+import { onRequestGet } from '../functions/verify/[[chemin]].js';
+
+// Une empreinte reelle du registre : l'agrement MiCA vu le 2026-12-07 (index/32.json du 2026-12-09).
+const SHA = '32d40f665d7548ca1c8c74ac5be55ad76e8cac5619ef7b10976a3b7e556fbd8b';
+const VU = { cle: 'amf-psan', jour: '2026-12-07', premier: '20261207T101444Z', dernier: '20261208T041446Z' };
+const TOUR = { id: '20261207T101444Z', racine: 'ab'.repeat(32), ots: 'bitcoin', bloc: 975000, fichiers: ['20261207T101444Z.json', '20261207T101444Z.racine.ots'] };
+const ACTIFS = { [`/index/32.json`]: { [SHA]: [VU] }, '/tours.json': { tours: [TOUR] } };
+
+const lecteurs = (deposees = {}) => ({
+	lireJson: async (chemin) => ACTIFS[chemin] ?? null,
+	lireFichier: async (chemin) => new Response(`fichier ${chemin}`),
+	lignesDeposees: async (e) => deposees[e] ?? []
+});
+const par = (chemin, hote = HOTE_CHANGEDON) => new Request(`https://temoinpublic.fr${chemin}`, { headers: { 'x-forwarded-host': hote } });
+
+test('la page d une empreinte reelle rend 200 et sa date sous changedon, sans nommer temoin', async () => {
+	const r = await servirVerify(par(`/verify/${SHA}`), lecteurs());
+	assert.equal(r.status, 200);
+	const corps = await r.text();
+	assert.match(corps, /first seen on 7 December 2026/);
+	assert.match(corps, /2026-12-07 10:14 UTC/);
+	assert.match(corps, /mempool\.space\/block\/975000/);
+	assert.match(corps, /href="\/verify\/files\/20261207T101444Z\.racine\.ots"/);
+	assert.match(corps, /<link rel="canonical" href="https:\/\/changedon\.com\/verify\/32d40f66/);
+	assert.doesNotMatch(corps, /temoin|témoin|datumszeuge/i);
+});
+
+test('aucune reponse sous changedon ne porte le nom ni le domaine de l edition francaise', async () => {
+	const depose = { ['cd'.repeat(32)]: [{ jour: '2026-12-08', place: 3, recu: 'r-1' }] };
+	const chemins = ['/verify', '/verify/', `/verify/${SHA.toUpperCase()}/`, `/verify/${'cd'.repeat(32)}`, `/verify/${'0'.repeat(64)}`, '/verify/pas-une-empreinte', '/verify/files/../secret'];
+	for (const c of chemins) {
+		const r = await servirVerify(par(c), lecteurs(depose));
+		assert.doesNotMatch(await r.text(), /temoin|témoin|datumszeuge/i, c);
+	}
+	assert.equal((await servirVerify(par(`/verify/${'0'.repeat(64)}`), lecteurs())).status, 404);
+	assert.equal((await servirVerify(par('/verify/files/../secret'), lecteurs())).status, 404);
+	const depot = await servirVerify(par(`/verify/${'cd'.repeat(32)}`), lecteurs(depose));
+	assert.equal(depot.status, 200);
+	assert.match(await depot.text(), /Deposited on 8 December 2026[\s\S]*r-1/);
+});
+
+test('le formulaire renvoie vers la page de l empreinte, les fichiers de preuve passent tels quels', async () => {
+	const r = await servirVerify(par(`/verify?sha=${SHA.toUpperCase()}`), lecteurs());
+	assert.equal(r.status, 303);
+	assert.equal(r.headers.get('location'), `/verify/${SHA}`);
+	assert.equal((await servirVerify(par('/verify?sha=court'), lecteurs())).status, 200);
+	const f = await servirVerify(par('/verify/files/20261207T101444Z.racine.ots'), lecteurs());
+	assert.equal(await f.text(), 'fichier /empreintes/20261207T101444Z.racine.ots');
+});
+
+test('un tour sans fichier ni ancrage, ou absent de la liste, se dit sans casser la page', async () => {
+	const sansTour = { ...lecteurs(), lireJson: async (c) => (c === '/tours.json' ? null : ACTIFS[c]), lignesDeposees: async () => null };
+	assert.match(await (await servirVerify(par(`/verify/${SHA}`), sansTour)).text(), /none yet/);
+	const calendrier = { ...lecteurs(), lireJson: async (c) => (c === '/tours.json' ? { tours: [{ ...TOUR, ots: 'calendrier', fichiers: undefined }] } : ACTIFS[c]) };
+	assert.match(await (await servirVerify(par(`/verify/${SHA}`), calendrier)).text(), /Bitcoin block pending/);
+});
+
+test('hors de changedon, la verification anglaise n existe pas', async () => {
+	assert.equal(await servirVerify(new Request(`https://temoinpublic.fr/verify/${SHA}`), lecteurs()), null);
+	assert.equal(await servirVerify(par(`/verify/${SHA}`, 'datumszeuge.de'), lecteurs()), null);
+	assert.ok(parChangedon(new Request('https://changedon.com/verify')));
+	assert.equal(jourEn('2026-01-31'), '31 January 2026');
+	assert.equal(instantDuTour('20261208T041446Z'), '2026-12-08 04:14 UTC');
+});
+
+test('la Function lit les actifs et la base, et rend le 404 du site hors changedon', async () => {
+	const env = {
+		ASSETS: { fetch: async (url) => (url.pathname in ACTIFS ? Response.json(ACTIFS[url.pathname]) : url.pathname === '/404' ? new Response('404 fr', { status: 200 }) : new Response('', { status: 404 })) },
+		DEPOTS: { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }) }) }
+	};
+	const ok = await onRequestGet({ request: par(`/verify/${SHA}`), env });
+	assert.equal(ok.status, 200);
+	const sansBase = await onRequestGet({ request: par(`/verify/${SHA}`), env: { ASSETS: env.ASSETS } });
+	assert.equal(sansBase.status, 200);
+	const ailleurs = await onRequestGet({ request: new Request(`https://temoinpublic.fr/verify/${SHA}`), env });
+	assert.equal(ailleurs.status, 404);
+	assert.equal(await ailleurs.text(), '404 fr');
+});
