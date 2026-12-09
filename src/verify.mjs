@@ -13,7 +13,8 @@ const FICHIER = /^[0-9TZ]{16}\.(json|delta\.json|racine|racine\.jws|racine\.ots|
 
 /** Vrai quand la requete arrive par le relais de changedon.com. */
 export function parChangedon(request) {
-	const transmis = String(request.headers.get('x-forwarded-host') ?? '').toLowerCase();
+	// Cloudflare ne laisse pas passer `X-Forwarded-Host` jusqu'a la Function : le relais pose aussi son propre en-tete.
+	const transmis = String(request.headers.get('x-changedon-host') ?? request.headers.get('x-forwarded-host') ?? '').toLowerCase();
 	return transmis === HOTE_CHANGEDON || new URL(request.url).hostname.toLowerCase() === HOTE_CHANGEDON;
 }
 
