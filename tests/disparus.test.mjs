@@ -161,8 +161,7 @@ test('le flux RSS porte chaque entree, son lien de preuve et sa date', () => {
 	assert.equal((fluxDisparus([]).match(/<item>/g) ?? []).length, 0);
 });
 
-test("l'edition allemande renvoie les disparus au francais", () => {
-	assert.deepEqual(decider('https://datumszeuge.de/disparus/a-fr'), { action: 'redirection', vers: 'https://temoinpublic.fr/disparus/a-fr' });
-	assert.deepEqual(decider('https://datumszeuge.de/disparus.xml'), { action: 'redirection', vers: 'https://temoinpublic.fr/disparus.xml' });
-	assert.deepEqual(decider('https://temoinpublic.fr/disparus'), { action: 'suivant' });
+test("les disparus renvoient a changedon depuis chaque edition (D-434)", () => {
+	for (const adresse of ['https://datumszeuge.de/disparus/a-fr', 'https://datumszeuge.de/disparus.xml', 'https://temoinpublic.fr/disparus'])
+		assert.deepEqual(decider(adresse), { action: 'redirection', vers: 'https://changedon.com/fr/retraits/' }, adresse);
 });
