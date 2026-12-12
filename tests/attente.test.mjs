@@ -199,10 +199,11 @@ test("la page de l'offre des editeurs ne dit aucun prix, porte le formulaire et 
 
 test("l'accueil francais lie chaque offre, l'accueil allemand aucune", () => {
 	const accueil = pageAccueil([]);
-	assert.ok(accueil.includes('<p class="suite">Des offres ouvriront bientôt, pour <a href="/marches-publics">les marchés publics</a>, <a href="/publicite-des-actes">les communes</a>, <a href="/date-de-publication">les éditeurs</a>, <a href="/dossier-de-sinistre">les assureurs</a>, <a href="/versions-d-un-acte">les notaires</a>, <a href="/documents-du-personnel">les services du personnel</a> et <a href="/historique-des-registres">la conformité</a>.</p>'));
+	assert.ok(accueil.includes('<p class="suite">Des offres ouvriront bientôt, pour <a href="/marches-publics">les marchés publics</a>, <a href="/publicite-des-actes">les communes</a>, <a href="/date-de-publication">les éditeurs</a>, <a href="/dossier-de-sinistre">les assureurs</a>, <a href="/versions-d-un-acte">les notaires</a> et <a href="/documents-du-personnel">les services du personnel</a>.</p>'));
 	assert.deepEqual(
 		OFFRES_DE_L_ACCUEIL.map((o) => o.chemin),
-		Object.values(CHEMINS_DES_OFFRES)
+		Object.values(CHEMINS_DES_OFFRES).filter((c) => c !== CHEMIN_OFFRE_CONFORMITE),
+		'la conformite vit sur changedon (D-434)'
 	);
 	for (const { chemin } of OFFRES_DE_L_ACCUEIL) assert.ok(!pageAccueil([], 'de').includes(`href="${chemin}"`), chemin);
 });
@@ -290,7 +291,7 @@ test("la page de l'offre de la conformite ne dit aucun prix, nomme les registres
 	assert.doesNotMatch(html, /<script/);
 	assert.match(html, /<a class="bouton principal" href="\/journal">Voir le registre des dates<\/a> <a class="bouton" href="\/verifier">Vérifier un fichier<\/a>/);
 	assert.equal(CHEMIN_OFFRE_CONFORMITE, '/historique-des-registres');
-	assert.deepEqual(decider('https://datumszeuge.de/historique-des-registres'), { action: 'redirection', vers: 'https://temoinpublic.fr/historique-des-registres' });
+	assert.deepEqual(decider('https://datumszeuge.de/historique-des-registres'), { action: 'redirection', vers: 'https://changedon.com/fr/alertes/' });
 	const db = baseDeTest();
 	const ok = await envoyer({ DEPOTS: db }, { offre: 'conformite', adresse: 'kyc@psan.fr', profil: 'conseil' });
 	assert.equal(ok.status, 200);

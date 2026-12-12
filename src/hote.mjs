@@ -21,6 +21,12 @@ export function pageAllemande(chemin) {
 	return planDe('de').includes(chemin) ? `/de${chemin}` : null;
 }
 
+/** Ce que changedon sert desormais en francais (D-434) : temoinpublic ne garde que la preuve. */
+export const VERS_CHANGEDON = { '/disparus': 'https://changedon.com/fr/retraits/', '/disparus.xml': 'https://changedon.com/fr/retraits/', '/historique-des-registres': 'https://changedon.com/fr/alertes/' };
+
+/** La page changedon qui remplace un chemin, sous-pages des disparus comprises, ou null. */
+export const versChangedon = (chemin) => VERS_CHANGEDON[chemin] ?? (chemin.startsWith('/disparus/') ? VERS_CHANGEDON['/disparus'] : null);
+
 const sous = (chemin, prefixes) => prefixes.some((p) => (p.endsWith('/') ? chemin.startsWith(p) : chemin === p || chemin.startsWith(`${p}/`)));
 
 /**
@@ -33,6 +39,8 @@ export function decider(url) {
 	const hote = u.hostname.toLowerCase();
 	const chemin = u.pathname;
 	const langue = langueDe(hote);
+	const changedon = versChangedon(chemin);
+	if (changedon) return { action: 'redirection', vers: changedon };
 	if (hote === 'www.datumszeuge.de') return { action: 'redirection', vers: `${EDITIONS.de.adresse}${chemin}${u.search}` };
 	if (chemin.startsWith('/de/') || chemin === '/de') return { action: 'introuvable', langue };
 	if (langue === 'fr') return { action: 'suivant' };

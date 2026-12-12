@@ -38,8 +38,7 @@ export const OFFRES_DE_L_ACCUEIL = [
 	{ chemin: CHEMIN_OFFRE_EDITEURS, nom: 'les éditeurs' },
 	{ chemin: CHEMIN_OFFRE_ASSUREURS, nom: 'les assureurs' },
 	{ chemin: CHEMIN_OFFRE_NOTAIRES, nom: 'les notaires' },
-	{ chemin: CHEMIN_OFFRE_DRH, nom: 'les services du personnel' },
-	{ chemin: CHEMIN_OFFRE_CONFORMITE, nom: 'la conformité' }
+	{ chemin: CHEMIN_OFFRE_DRH, nom: 'les services du personnel' }
 ];
 
 /** Les registres financiers que l'entrepot relit avec un temoin tiers (`sources-temoin.json`, 28/10/2026), par autorite. */
