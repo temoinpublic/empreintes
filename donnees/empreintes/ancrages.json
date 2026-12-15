@@ -1,5 +1,5 @@
 {
- "dernier": "20261215T041657Z",
+ "dernier": "20261215T101155Z",
  "tours": {
   "20261011T041935Z": {
    "ots": "bitcoin",
@@ -6235,11 +6235,11 @@
    "bloc": 980211
   },
   "20261215T041657Z": {
-   "ots": "calendrier",
+   "ots": "bitcoin",
    "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
    "racine": "15153097c98c65ec81a5eb10860904d61e7c5f0876b626391710f197297be2b0",
    "feuilles": 89599,
-   "maj": "2026-12-15T08:47:42.865Z",
+   "maj": "2026-12-15T14:43:01.323Z",
    "signature": {
     "etat": "signe",
     "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
@@ -6258,6 +6258,28 @@
     "signataire": "DirName:/C=ES/O=Sectigo (Europe) SL/CN=Sectigo Qualified Time Stamping Signer #3",
     "prestataire": "timestamp.sectigo.com",
     "verifie": true
+   },
+   "bloc": 980264
+  },
+  "20261215T101155Z": {
+   "ots": "calendrier",
+   "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
+   "racine": "c3f1e7d999444ae35efbdcdb439d25f3c793c877237686193d966018bee32087",
+   "feuilles": 90513,
+   "maj": "2026-12-15T14:43:01.323Z",
+   "signature": {
+    "etat": "signe",
+    "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
+    "sigT": "2026-12-15T14:43:01Z"
+   },
+   "signatureSlh": {
+    "etat": "signe",
+    "cle": "c1eccce60b9e07019b60e86f8c65836332a302f5140e09df54e7c762bc989f9c",
+    "octets": 7856
+   },
+   "horodatage": {
+    "etat": "deja",
+    "tour": "20261215T041657Z"
    }
   }
  }
