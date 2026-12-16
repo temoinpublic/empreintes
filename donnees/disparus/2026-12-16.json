@@ -1,0 +1,29 @@
+{
+ "jour": "2026-12-16",
+ "evenements": [
+  {
+   "classe": "retire",
+   "source": "scpi-sofidy",
+   "url": "https://www.sofidy.com/app/uploads/2022/04/NI-IR-072026-FR-2-3191.pdf",
+   "date": "2026-12-16",
+   "http": null,
+   "avant": {
+    "jour": "2026-10-11",
+    "sha256": "b113cb3783bd319141e9beb0b8f660b213fe2210c9664bc99f779b6087e7054a"
+   },
+   "apres": null
+  },
+  {
+   "classe": "retire",
+   "source": "scpi-sofidy",
+   "url": "https://www.sofidy.com/app/uploads/2024/02/FP-IR-042026-FR-3-2964.pdf",
+   "date": "2026-12-16",
+   "http": null,
+   "avant": {
+    "jour": "2026-10-11",
+    "sha256": "fbd63420c484972b6af4f37d6c0e9ab1b693268712db58cc66ac856dc9b16df5"
+   },
+   "apres": null
+  }
+ ]
+}
