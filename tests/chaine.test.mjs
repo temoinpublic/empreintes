@@ -8,8 +8,15 @@ import { RACINE_NULLE, arbre, cheminDAudit, chainer, empreinteDeFeuille, estUnDe
 const DONNEES = path.resolve(import.meta.dirname, '..', 'donnees', 'empreintes');
 // Chaque tour publie, plein ou en delta : un releve plein suit le dernier delta de la veille, pas le plein d'avant.
 const ids = [...new Set(fs.readdirSync(DONNEES).flatMap((f) => /^(\d{8}T\d{6}Z)(?:\.delta)?\.json$/.exec(f)?.[1] ?? []))].sort();
+// Le plein recalcul ne porte que sur les derniers tours : chaque tour y passe le jour ou il arrive,
+// et toute la chaine garde ses liens. Recalculer tout le journal a chaque push depassait la CI.
+const FENETRE = 3;
+const recents = ids.slice(-FENETRE);
+const avantLaFenetre = ids.at(-FENETRE - 1) ?? null;
 const fichier = (nom) => JSON.parse(fs.readFileSync(path.join(DONNEES, nom), 'utf8'));
+// Un releve plein pese des Mo : le cache n'en garde que les derniers lus.
 const memoire = new Map();
+const GARDES = 4;
 const lirePublie = (id) => {
 	if (fs.existsSync(path.join(DONNEES, `${id}.json`))) return fichier(`${id}.json`);
 	const delta = fichier(`${id}.delta.json`);
@@ -17,9 +24,22 @@ const lirePublie = (id) => {
 };
 // Une copie a chaque lecture : des tests modifient le releve qu'on leur rend.
 const lire = (id) => {
-	if (!memoire.has(id)) memoire.set(id, JSON.stringify(lirePublie(id)));
+	if (!memoire.has(id)) {
+		memoire.set(id, JSON.stringify(lirePublie(id)));
+		if (memoire.size > GARDES) memoire.delete(memoire.keys().next().value);
+	}
 	return JSON.parse(memoire.get(id));
 };
+// Le resume d'un tour se lit dans son fichier publie, plein ou delta, sans reconstruire le releve.
+const resumes = new Map();
+const resume = (id) => {
+	if (!resumes.has(id)) {
+		const r = fichier(fs.existsSync(path.join(DONNEES, `${id}.json`)) ? `${id}.json` : `${id}.delta.json`);
+		resumes.set(id, { id: r.id, precedente: r.precedente, arbre: r.arbre, racine: r.racine });
+	}
+	return { ...resumes.get(id) };
+};
+const depuis = () => (avantLaFenetre ? resume(avantLaFenetre).racine : undefined);
 
 // L'arbre tel que l'entrepot l'ecrit, recopie ici avec node:crypto pour tenir la seconde ecriture.
 function arbreDeReference(hexes) {
@@ -34,13 +54,20 @@ function arbreDeReference(hexes) {
 }
 const h = (i) => createHash('sha256').update(String(i)).digest('hex');
 
-test('le journal publie se verifie de bout en bout, chaque racine egale a son fichier .racine', async () => {
+test('le journal publie tient ses liens de bout en bout et recalcule ses derniers tours, chaque racine egale a son fichier .racine', async () => {
 	assert.ok(ids.length >= 2, 'au moins deux tours dans donnees/');
-	const v = await verifierChaine(ids, lire);
+	assert.deepEqual((await verifierLiens(ids.map(resume))).raisons, []);
+	const v = await verifierChaine(recents, lire, { depuis: depuis() });
 	assert.deepEqual(v.raisons, []);
-	assert.equal(v.tours, ids.length);
-	for (const id of ids) assert.equal(fs.readFileSync(path.join(DONNEES, `${id}.racine`), 'utf8').trim(), lire(id).racine);
-	assert.equal(v.derniere, lire(ids.at(-1)).racine);
+	assert.equal(v.tours, recents.length);
+	for (const id of ids) assert.equal(fs.readFileSync(path.join(DONNEES, `${id}.racine`), 'utf8').trim(), resume(id).racine);
+	assert.equal(v.derniere, resume(ids.at(-1)).racine);
+});
+
+test('une chaine lue a partir d un tour verifie part de sa racine, pas de la racine nulle', async () => {
+	const [a, b] = ids.slice(0, 2);
+	assert.deepEqual((await verifierChaine([b], lire, { depuis: resume(a).racine })).raisons, []);
+	assert.match((await verifierChaine([b], lire)).raisons.join(), /precedente/);
 });
 
 test("l'arbre suit celui de l'entrepot, niveaux impairs compris", async () => {
@@ -86,10 +113,6 @@ test("un fichier du journal retrouve sa place et son chemin ; un inconnu n'en a 
 	assert.equal(await placeDuFichier(releve, h('absent')), null);
 });
 
-const resume = (id) => {
-	const r = lire(id);
-	return { id: r.id, precedente: r.precedente, arbre: r.arbre, racine: r.racine };
-};
 
 test('la chaine legere tient sur les resumes et recalcule le seul dernier releve', async () => {
 	const tours = ids.map(resume);
@@ -238,9 +261,9 @@ test("la chaine entiere se verifie quand le dernier tour n'est publie qu'en delt
 	const [base, suivant] = ids.slice(-2).map(lire);
 	const delta = deltaEntre(base, suivant);
 	const lireFichier = async (nom) => (nom === `${suivant.id}.delta.json` ? delta : nom === `${suivant.id}.json` ? null : /\.json$/.test(nom) && !nom.includes('.delta.') ? lire(nom.slice(0, -5)) : null);
-	const v = await verifierChaine(ids, lecteurDeReleves(lireFichier));
+	const v = await verifierChaine(recents, lecteurDeReleves(lireFichier), { depuis: depuis() });
 	assert.deepEqual(v.raisons, []);
-	assert.equal(v.tours, ids.length);
+	assert.equal(v.tours, recents.length);
 });
 
 test('un tour horodate plus tard n engage un tour plus tot que par une chaine de liens intacts', async () => {

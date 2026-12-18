@@ -76,7 +76,7 @@ test('le formulaire envoye rend une page, sans script, et un robot recoit celle 
 test("chaque page de reponse dit l'issue et ne s'indexe pas", () => {
 	for (const [issue, [titre]] of Object.entries(ISSUES_DE_L_ATTENTE)) {
 		const html = pageAttente(issue);
-		assert.match(html, /<meta name="robots" content="noindex">/);
+		assert.match(html, /<meta name="robots" content="noindex,follow">/);
 		assert.ok(html.includes(`<h1>${titre}</h1>`), issue);
 		assert.match(html, /href="\/marches-publics"/);
 		assert.match(pageAttente(issue, 'communes'), /<a class="bouton" href="\/publicite-des-actes">Revenir à l’offre<\/a>/);

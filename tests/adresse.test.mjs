@@ -78,7 +78,7 @@ test('la forme canonique sert la preuve, la source et les versions vues a la mem
 	assert.match(r.corps, /<h2>2 versions à cette source<\/h2>/);
 	assert.match(r.corps, /<td>Cette page<\/td>/);
 	assert.match(r.corps, /<a href="\/actes\/17133\/2026-10-12\/deliberation-abcdef012366">/);
-	assert.match(r.corps, /<meta name="robots" content="noindex">/, 'la famille /actes/ nait noindex (D-174)');
+	assert.match(r.corps, /<meta name="robots" content="noindex,follow">/, 'la famille /actes/ nait noindex (D-174)');
 	assert.equal(r.entetes['x-robots-tag'], 'noindex');
 	const autre = await repondre(db, '/actes/17133/2026-10-11/arrete-abcdef01ff55');
 	assert.equal(autre.statut, 200);

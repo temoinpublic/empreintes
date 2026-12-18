@@ -143,12 +143,13 @@ export async function verifierReleve(releve) {
 /**
  * Verifie la chaine de bout en bout : chaque releve recalcule, chaque
  * `precedente` egale a la racine du tour d'avant, le premier sur la racine
- * nulle. `lire(id)` rend un releve PLEIN (`lecteurDeReleves` pour un journal qui
+ * nulle, ou sur `depuis` pour une chaine lue a partir d'un tour deja verifie.
+ * `lire(id)` rend un releve PLEIN (`lecteurDeReleves` pour un journal qui
  * publie des tours en delta) ; `ids` est la liste ordonnee des tours.
  */
-export async function verifierChaine(ids, lire, { surTour } = {}) {
+export async function verifierChaine(ids, lire, { surTour, depuis = RACINE_NULLE } = {}) {
 	const raisons = [];
-	let precedente = RACINE_NULLE;
+	let precedente = depuis;
 	for (const id of ids) {
 		const releve = await lire(id);
 		if (releve.id !== id) raisons.push(`${id} : le releve porte l'identifiant ${releve.id}`);
