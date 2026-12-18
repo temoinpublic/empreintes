@@ -128,7 +128,7 @@ test('reponse : TimeMap, TimeGate et version, en HTML ou en JSON, et les refus',
 	assert.match(page.corps, /Version 2 sur 3 : 03\/10\/2026 04:00 UTC/);
 	assert.match(page.corps, new RegExp(`<code>${B}</code>`));
 	assert.match(page.corps, /web\.archive\.org\/web\/20261003040000\//);
-	assert.match(page.corps, /<meta name="robots" content="noindex">/);
+	assert.match(page.corps, /<meta name="robots" content="noindex,follow">/);
 	assert.deepEqual(page.corps.match(/[^\S ][:;?!»]/g), null, 'aucun deux-points en tete de ligne');
 	assert.doesNotMatch(page.corps, /qualifi|certifi/i);
 	const json = reponse(index, `${SITE}/memento/20261003T040000Z/${QUALIOPI}`, { accept: 'application/json' });

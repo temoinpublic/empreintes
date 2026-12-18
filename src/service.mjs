@@ -488,20 +488,22 @@ export const SERIE_MAX = 500;
  */
 export async function serieDeLaCollectivite({ db, codes, limite = SERIE_MAX, avant = null }) {
 	const marques = codes.map(() => '?').join(', ');
-	const compte = await un(db, `SELECT COUNT(*) AS n, MIN(d.jour) AS depuis FROM acte a JOIN depot d ON d.recu = a.recu WHERE a.collectivite IN (${marques})`, ...codes);
+	const compte = await un(db, `SELECT COUNT(*) AS n, MIN(d.jour) AS depuis, MAX(d.jour) AS dernier FROM acte a JOIN depot d ON d.recu = a.recu WHERE a.collectivite IN (${marques})`, ...codes);
 	const borne = avantLeCurseur(avant);
 	const { results } = await db
 		.prepare(`SELECT d.jour, d.place, d.sha256, d.recu, a.collectivite, a.nature, a.objet, a.url FROM acte a JOIN depot d ON d.recu = a.recu WHERE a.collectivite IN (${marques})${borne.sql} ORDER BY d.jour DESC, d.place DESC LIMIT ?`)
 		.bind(...codes, ...borne.args, limite + 1)
 		.all();
 	const { lignes, suivant } = pageDe(results, limite);
-	return { total: Number(compte.n), depuis: compte.depuis ?? null, actes: lignes, suivant, suite: Boolean(avant) };
+	return { total: Number(compte.n), depuis: compte.depuis ?? null, dernier: compte.dernier ?? null, actes: lignes, suivant, suite: Boolean(avant) };
 }
 
-/** Le compte d'actes rattaches de chaque code de collectivite (INSEE ou SIREN), `[{ code, actes }]`. */
+/** Le compte d'actes rattaches de chaque code de collectivite (INSEE ou SIREN), avec son premier et son dernier jour de datation, `[{ code, actes, premier, jour }]`. */
 export async function actesParCollectivite({ db }) {
-	const { results } = await db.prepare('SELECT collectivite AS code, COUNT(*) AS actes, MAX((SELECT MAX(d.jour) FROM depot d WHERE d.recu = a.recu)) AS jour FROM acte a GROUP BY collectivite').all();
-	return results.map((r) => ({ code: r.code, actes: Number(r.actes), jour: r.jour ?? null }));
+	const { results } = await db
+		.prepare('SELECT collectivite AS code, COUNT(*) AS actes, MIN((SELECT MIN(d.jour) FROM depot d WHERE d.recu = a.recu)) AS premier, MAX((SELECT MAX(d.jour) FROM depot d WHERE d.recu = a.recu)) AS jour FROM acte a GROUP BY collectivite')
+		.all();
+	return results.map((r) => ({ code: r.code, actes: Number(r.actes), premier: r.premier ?? null, jour: r.jour ?? null }));
 }
 
 /** L'acte rattache que porte un recu, `{ collectivite, nature, objet, url }` ; null pour tout autre depot. */

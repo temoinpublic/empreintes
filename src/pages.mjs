@@ -6,6 +6,7 @@ import { NATURES } from './acte.mjs';
 import { cheminDeLActe } from './adresse.mjs';
 import { CHEMIN_PROMESSES, cheminDeLaCommune, nombreDePhrases } from './promesses.mjs';
 import { nomDuDepartement } from './departements.mjs';
+import { communeAIndexer } from './indexcommune.mjs';
 import { BESOINS } from './besoins.mjs';
 import { EDITIONS, cheminsDe, planDe } from './edition.mjs';
 import { ADRESSES, FORMULES } from './documentation.mjs';
@@ -138,7 +139,7 @@ function gabarit(e, { titre, description, chemin, corps, script = '', indexer = 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${titreComplet}</title>
 <meta name="description" content="${description}">
-<link rel="canonical" href="${e.adresse}${chemin}">${alternatives(chemins)}${indexer ? '' : '\n<meta name="robots" content="noindex">'}
+<link rel="canonical" href="${e.adresse}${chemin}">${alternatives(chemins)}${indexer ? '' : '\n<meta name="robots" content="noindex,follow">'}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${e.marque}">
 <meta property="og:locale" content="${e.locale}">
@@ -443,7 +444,7 @@ ${suite(`/collectivite/${code}`, serie.suivant, 'Actes plus anciens')}`
 		titre: `${nom}, actes datés`,
 		description: `Actes de ${nom} datés à leur adresse sur le site officiel de la commune${NBSP}: date de mise en ligne, nature, objet, reçu.`,
 		chemin: `/collectivite/${code}`,
-		indexer: serie.total > 0 && !serie.suite,
+		indexer: serie.total > 0 && !serie.suite && communeAIndexer({ actes: serie.total, premier: serie.depuis, jour: serie.dernier }),
 		corps: `<h1>${nom}</h1>
 <p class="sous-titre">${codes}</p>
 <h2>${titreDeSerie(serie.total)}</h2>

@@ -12,6 +12,7 @@ import { DEPARTEMENTS, departementDe, nomDuDepartement } from './departements.mj
 import { pourraitNommer } from './glane.mjs';
 import { nommeUnePersonne } from './personne.mjs';
 import { EDITIONS } from './edition.mjs';
+import { communeAIndexer } from './indexcommune.mjs';
 import { entreesDesActes } from './disparusactes.mjs';
 import { avecLesActes, itemsDesActes, pageAdresse, pageAdresses, pageCollectivite, pageCommunes, pageDepartement, pageIntrouvable, sectionDesActes } from './pages.mjs';
 import { actesAuPrefixe, actesDisparus, actesParCollectivite, DISPARUS_DES_ACTES_MAX, adressesDesActes, adressePublique, nombreDActes, PLAN_DES_ACTES_MAX, passageDeLActe, relectureDeLActe, serieDeLaCollectivite, versionsDeLaSource } from './service.mjs';
@@ -48,14 +49,14 @@ export async function reponseCollectivite({ db, code, commune, avant = null }) {
  */
 export async function communesAvecActes({ db, commune }) {
 	const parInsee = new Map();
-	for (const { code, actes, jour } of await actesParCollectivite({ db })) {
+	for (const { code, actes, premier, jour } of await actesParCollectivite({ db })) {
 		const insee = estUnInsee(code) ? code : (await commune(code))?.insee;
 		if (!insee) continue;
-		const avant = parInsee.get(insee) ?? { actes: 0, jour: null };
-		parInsee.set(insee, { actes: avant.actes + actes, jour: plusRecent(avant.jour, jour) });
+		const avant = parInsee.get(insee) ?? { actes: 0, premier: null, jour: null };
+		parInsee.set(insee, { actes: avant.actes + actes, premier: plusAncien(avant.premier, premier), jour: plusRecent(avant.jour, jour) });
 	}
 	return [...parInsee]
-		.map(([insee, { actes, jour }]) => ({ insee, departement: departementDe(insee), actes, jour }))
+		.map(([insee, { actes, premier, jour }]) => ({ insee, departement: departementDe(insee), actes, premier, jour }))
 		.sort((a, b) => a.insee.localeCompare(b.insee));
 }
 
@@ -100,19 +101,22 @@ export async function reponseDepartement({ db, code, commune }) {
 /** Le plus recent de deux jours ISO, null ignore. */
 const plusRecent = (a, b) => (a && b ? (a > b ? a : b) : (a ?? b));
 
+/** Le plus ancien de deux jours ISO, null ignore. */
+const plusAncien = (a, b) => (a && b ? (a < b ? a : b) : (a ?? b));
+
 /** Le plus recent jour de datation d'un groupe de communes, null s'il n'y en a aucun. */
 const dernierJour = (communes) => communes.reduce((j, c) => plusRecent(j, c.jour), null);
 
 /**
- * Le plan des pages de communes : l'index, chaque departement et chaque commune qui ont au moins un acte,
- * chacune datee (lastmod) du jour de son dernier acte date.
+ * Le plan des pages de communes : l'index, chaque departement qui a au moins un acte et chaque commune
+ * a indexer (`communeAIndexer`), chacune datee (lastmod) du jour de son dernier acte date.
  */
 export function planDesCommunes(communes) {
 	const adresse = EDITIONS.fr.adresse;
 	const entrees = [
 		['/collectivite', dernierJour(communes)],
 		...departementsDe(communes).map((d) => [`/collectivite/departement/${d.code}`, dernierJour(communes.filter((c) => c.departement === d.code))]),
-		...communes.map((c) => [`/collectivite/${c.insee}`, c.jour])
+		...communes.filter(communeAIndexer).map((c) => [`/collectivite/${c.insee}`, c.jour])
 	];
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
