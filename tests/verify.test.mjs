@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOTE_CHANGEDON, instantDuTour, jourEn, parChangedon, servirVerify } from '../src/verify.mjs';
+import { fichiersDeLaPreuve, HOTE_CHANGEDON, instantDuTour, jourEn, parChangedon, servirVerify, SourceIndisponible } from '../src/verify.mjs';
 import { onRequestGet } from '../functions/verify/[[chemin]].js';
 
 // Une empreinte reelle du registre : l'agrement MiCA vu le 2026-12-07 (index/32.json du 2026-12-09).
@@ -79,4 +79,39 @@ test('la Function lit les actifs et la base, et rend le 404 du site hors changed
 	const ailleurs = await onRequestGet({ request: new Request(`https://temoinpublic.fr/verify/${SHA}`), env });
 	assert.equal(ailleurs.status, 404);
 	assert.equal(await ailleurs.text(), '404 fr');
+});
+
+test('une source en panne ne rend jamais « Not in the register » : 503 sans cache', async () => {
+	const inconnue = `/verify/${'0'.repeat(64)}`;
+	const enPanne = { ...lecteurs(), lireJson: async () => { throw new SourceIndisponible('/index/00.json : 503'); } };
+	const r = await servirVerify(par(inconnue), enPanne);
+	assert.equal(r.status, 503);
+	assert.equal(r.headers.get('cache-control'), 'no-store');
+	assert.doesNotMatch(await r.text(), /Not in the register/);
+	const sansDepots = await servirVerify(par(inconnue), { ...lecteurs(), lignesDeposees: async () => null });
+	assert.equal(sansDepots.status, 503);
+	const baseEnPanne = await servirVerify(par(inconnue), { ...lecteurs(), lignesDeposees: async () => { throw new Error('D1'); } });
+	assert.equal(baseEnPanne.status, 503);
+	// Une part d'index absente (404) reste une recherche negative.
+	assert.equal((await servirVerify(par(inconnue), lecteurs())).status, 404);
+});
+
+test('la Function distingue un index absent d un index qui ne repond pas', async () => {
+	const DEPOTS = { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }) }) };
+	const reponse = (status) => ({ ASSETS: { fetch: async (url) => (url.pathname === '/tours.json' ? Response.json({ tours: [] }) : new Response('', { status })) }, DEPOTS });
+	assert.equal((await onRequestGet({ request: par(`/verify/${'0'.repeat(64)}`), env: reponse(404) })).status, 404);
+	assert.equal((await onRequestGet({ request: par(`/verify/${'0'.repeat(64)}`), env: reponse(500) })).status, 503);
+});
+
+test('un tour en delta propose son releve plein et la cle qui signe sa racine, et le relais les sert', async () => {
+	const delta = { id: '20261207T101444Z', base: '20261207T041444Z', fichiers: ['20261207T101444Z.delta.json', '20261207T101444Z.racine', '20261207T101444Z.racine.slh'] };
+	const proposes = fichiersDeLaPreuve(delta);
+	assert.ok(proposes.includes('20261207T041444Z.json'), 'le releve plein');
+	assert.ok(proposes.includes('cle-slh-dsa.pub'), 'la cle post-quantique');
+	for (const nom of proposes) {
+		const r = await servirVerify(par(`/verify/files/${nom}`), lecteurs());
+		assert.equal(await r.text(), `fichier /empreintes/${nom}`, nom);
+	}
+	assert.deepEqual(fichiersDeLaPreuve(TOUR), TOUR.fichiers);
+	assert.equal((await servirVerify(par('/verify/files/cle-autre.pub'), lecteurs())).status, 404);
 });
