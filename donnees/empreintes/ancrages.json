@@ -1,5 +1,5 @@
 {
- "dernier": "20261220T064139Z",
+ "dernier": "20261220T131844Z",
  "tours": {
   "20261011T041935Z": {
    "ots": "bitcoin",
@@ -7013,15 +7013,59 @@
    "bloc": 980892
   },
   "20261220T064139Z": {
-   "ots": "calendrier",
+   "ots": "bitcoin",
    "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
    "racine": "acc9e200efc2b7ac97c2dcfde31100f0248d55307cfbf46f098ef271e910c9d8",
    "feuilles": 118629,
-   "maj": "2026-12-20T08:12:42.547Z",
+   "maj": "2026-12-20T10:53:29.060Z",
    "signature": {
     "etat": "signe",
     "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
     "sigT": "2026-12-20T08:12:42Z"
+   },
+   "signatureSlh": {
+    "etat": "signe",
+    "cle": "c1eccce60b9e07019b60e86f8c65836332a302f5140e09df54e7c762bc989f9c",
+    "octets": 7856
+   },
+   "horodatage": {
+    "etat": "deja",
+    "tour": "20261220T011910Z"
+   },
+   "bloc": 980904
+  },
+  "20261220T093152Z": {
+   "ots": "bitcoin",
+   "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
+   "racine": "c781a614298143bc64d37d92baf84c164bb2b134f193ea78d8d25856af514877",
+   "feuilles": 119789,
+   "maj": "2026-12-20T14:29:29.000Z",
+   "signature": {
+    "etat": "signe",
+    "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
+    "sigT": "2026-12-20T10:53:29Z"
+   },
+   "signatureSlh": {
+    "etat": "signe",
+    "cle": "c1eccce60b9e07019b60e86f8c65836332a302f5140e09df54e7c762bc989f9c",
+    "octets": 7856
+   },
+   "horodatage": {
+    "etat": "deja",
+    "tour": "20261220T011910Z"
+   },
+   "bloc": 980916
+  },
+  "20261220T131844Z": {
+   "ots": "calendrier",
+   "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
+   "racine": "88202f458aa2591c878eebaf4dc7e44e5fbaa476b74ddade27b6c3399544ad13",
+   "feuilles": 120498,
+   "maj": "2026-12-20T14:29:29.000Z",
+   "signature": {
+    "etat": "signe",
+    "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
+    "sigT": "2026-12-20T14:29:29Z"
    },
    "signatureSlh": {
     "etat": "signe",
