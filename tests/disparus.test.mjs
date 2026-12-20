@@ -162,6 +162,6 @@ test('le flux RSS porte chaque entree, son lien de preuve et sa date', () => {
 });
 
 test("les disparus renvoient a changedon depuis chaque edition (D-434)", () => {
-	for (const adresse of ['https://datumszeuge.de/disparus/a-fr', 'https://datumszeuge.de/disparus.xml', 'https://temoinpublic.fr/disparus'])
+	for (const adresse of ['https://datumszeuge.de/disparus/a-fr', 'https://temoinpublic.fr/disparus'])
 		assert.deepEqual(decider(adresse), { action: 'redirection', vers: 'https://changedon.com/fr/retraits/' }, adresse);
 });

@@ -6,10 +6,15 @@
 // (trop lourd pour une Function) : les fichiers de preuve restent servis tels
 // quels sous `/verify/files/`.
 
+import { cleSlhDuTour } from './slh.mjs';
+
 export const HOTE_CHANGEDON = 'changedon.com';
 const SITE = `https://${HOTE_CHANGEDON}`;
 const HEX64 = /^[0-9a-f]{64}$/;
-const FICHIER = /^[0-9TZ]{16}\.(json|delta\.json|racine|racine\.jws|racine\.ots|racine\.slh|racine\.tsr)$/;
+const FICHIER = /^([0-9TZ]{16}\.(json|delta\.json|racine|racine\.jws|racine\.ots|racine\.slh|racine\.tsr)|cle-slh-dsa(-\d+)?\.pub)$/;
+
+/** Une source du verdict qui ne repond pas : le verdict n'est pas « absent », il n'est pas rendu. */
+export class SourceIndisponible extends Error {}
 
 /** Vrai quand la requete arrive par le relais de changedon.com. */
 export function parChangedon(request) {
@@ -38,9 +43,21 @@ function ancrage(tour) {
 	return tour?.ots === 'calendrier' ? 'OpenTimestamps calendars, Bitcoin block pending' : 'none yet';
 }
 
+/**
+ * Les fichiers qui suffisent a relire la preuve d'un tour : les siens, le releve
+ * plein dont un tour publie en delta se reconstruit, et la cle post-quantique
+ * qui signe sa racine.
+ */
+export function fichiersDeLaPreuve(tour) {
+	const siens = tour?.fichiers ?? [];
+	const base = tour?.base ? [`${tour.base}.json`] : [];
+	const cle = siens.includes(`${tour?.id}.racine.slh`) ? cleSlhDuTour(tour.id) : null;
+	return [...new Set([...siens, ...base, ...(cle ? [cle.fichier] : [])])];
+}
+
 /** Un constat : le jour ou l'empreinte a ete vue, le tour qui l'a inscrite, sa racine et ses fichiers. */
 function constat(vu, tour) {
-	const preuves = (tour?.fichiers ?? []).map(fichier).join(', ');
+	const preuves = fichiersDeLaPreuve(tour).map(fichier).join(', ');
 	return `<article class="ok">
 <h2>Seen on ${jourEn(vu.jour)}</h2>
 <dl>
@@ -83,14 +100,28 @@ ${corps}
 
 const FORMULAIRE = `<form method="get" action="/verify"><label for="sha">SHA-256 of the file</label><input id="sha" name="sha" pattern="[0-9a-fA-F]{64}" required><button type="submit">Verify</button></form>`;
 
-const html = (statut, corps) => new Response(corps, { status: statut, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+const html = (statut, corps, cache = 'public, max-age=60') => new Response(corps, { status: statut, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache } });
 
-/** Le verdict d'une empreinte : 200 et ses dates si le registre la porte, 404 sinon. */
+const indisponible = (canonique) =>
+	html(503, page({ titre: 'Register unavailable', canonique, corps: `<article class="ko"><p>The register could not be read right now. No verdict is given: try again in a minute.</p></article>${FORMULAIRE}` }), 'no-store');
+
+/**
+ * Le verdict d'une empreinte : 200 et ses dates si le registre la porte, 404 sinon,
+ * 503 sans cache quand une source ne repond pas (`lireJson` leve, ou les depots
+ * ne se lisent pas) : une panne ne se rend jamais « Not in the register ».
+ */
 export async function pageDeVerification(empreinte, { lireJson, lignesDeposees }) {
-	const [index, tours, deposees] = await Promise.all([lireJson(`/index/${empreinte.slice(0, 2)}.json`), lireJson('/tours.json'), lignesDeposees(empreinte)]);
+	const canonique = `/verify/${empreinte}`;
+	let lu;
+	try {
+		lu = await Promise.all([lireJson(`/index/${empreinte.slice(0, 2)}.json`), lireJson('/tours.json'), lignesDeposees(empreinte)]);
+	} catch {
+		return indisponible(canonique);
+	}
+	const [index, tours, deposees] = lu;
 	const vus = index?.[empreinte] ?? [];
 	const lignes = deposees ?? [];
-	const canonique = `/verify/${empreinte}`;
+	if (vus.length === 0 && deposees === null) return indisponible(canonique);
 	if (vus.length === 0 && lignes.length === 0) {
 		return html(404, page({ titre: 'Not in the register', canonique, corps: `<article class="ko"><p>No record of <code>${empreinte}</code>.</p></article>${FORMULAIRE}` }));
 	}

@@ -21,8 +21,12 @@ export function pageAllemande(chemin) {
 	return planDe('de').includes(chemin) ? `/de${chemin}` : null;
 }
 
-/** Ce que changedon sert desormais en francais (D-434) : temoinpublic ne garde que la preuve. */
-export const VERS_CHANGEDON = { '/disparus': 'https://changedon.com/fr/retraits/', '/disparus.xml': 'https://changedon.com/fr/retraits/', '/historique-des-registres': 'https://changedon.com/fr/alertes/' };
+/**
+ * Ce que changedon sert desormais en francais (D-434) : temoinpublic ne garde que la preuve.
+ * Le flux `/disparus.xml` reste servi ici : changedon n'a pas de flux des retraits, et une
+ * redirection permanente vers une page HTML faisait oublier l'abonnement a un lecteur RSS.
+ */
+export const VERS_CHANGEDON = { '/disparus': 'https://changedon.com/fr/retraits/', '/historique-des-registres': 'https://changedon.com/fr/alertes/' };
 
 /** La page changedon qui remplace un chemin, sous-pages des disparus comprises, ou null. */
 export const versChangedon = (chemin) => VERS_CHANGEDON[chemin] ?? (chemin.startsWith('/disparus/') ? VERS_CHANGEDON['/disparus'] : null);
