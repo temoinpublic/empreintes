@@ -87,7 +87,7 @@ nav a[aria-current='page'] { color: var(--encre); background: color-mix(in srgb,
 .une-page h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.3rem); }
 .suite { color: var(--doux); margin: 1.2rem 0; }
 .etapes { list-style: none; counter-reset: etape; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 3rem 0 2rem; padding: 0; }
-.etapes li { counter-increment: etape; display: grid; gap: 0.2rem; }
+.etapes li { counter-increment: etape; display: grid; align-content: start; gap: 0.2rem; }
 .etapes li::before { content: counter(etape); display: grid; place-items: center; width: 2rem; height: 2rem; margin-bottom: 0.4rem; border-radius: 50%; background: color-mix(in srgb, var(--encre) 12%, transparent); color: var(--encre); font-weight: 700; }
 .etapes strong { font-size: 1.05rem; }
 .etapes span { color: var(--doux); font-size: 0.95rem; }
