@@ -1,9 +1,10 @@
 :root {
-	--fond: #f7f5f0;
+	--fond: #ffffff;
+	--releve: #f5f5f5;
 	--surface: #ffffff;
 	--texte: #18202e;
 	--doux: #5b6271;
-	--trait: #e2ded5;
+	--trait: #dfdfdf;
 	--encre: #1e3a8a;
 	--encre-fonce: #172e6e;
 	--sur-encre: #ffffff;
@@ -13,7 +14,7 @@
 	--ok: #146c43;
 	--ok-fond: #ecf7f0;
 	--ko: #b42318;
-	--ko-fond: #fdf0ee;
+	--ko-fond: #f5f5f5;
 	--ombre: 0 1px 2px rgb(24 32 46 / 0.06), 0 8px 24px rgb(24 32 46 / 0.06);
 	--titres: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
 	--mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -22,6 +23,7 @@
 @media (prefers-color-scheme: dark) {
 	:root {
 		--fond: #10141c;
+		--releve: #10141c;
 		--surface: #171d28;
 		--texte: #e8eaef;
 		--doux: #a2a9b7;
@@ -70,7 +72,7 @@ header { background: var(--surface); border-bottom: 1px solid var(--trait); }
 .sceau { width: 1.75rem; height: 1.75rem; flex: none; }
 nav { display: flex; gap: 0.25rem; }
 nav a { padding: 0.45rem 0.75rem; border-radius: 0.45rem; color: var(--texte); text-decoration: none; font-weight: 600; font-size: 0.95rem; }
-nav a:hover { background: var(--fond); color: var(--encre); }
+nav a:hover { background: var(--releve); color: var(--encre); }
 nav a[aria-current='page'] { color: var(--encre); background: color-mix(in srgb, var(--encre) 10%, transparent); }
 
 /* Accueil */
@@ -195,9 +197,9 @@ button:disabled { opacity: 0.6; cursor: progress; }
 
 /* Resultats et recus */
 #resultat:not(:empty), #resultat-chaine:not(:empty) { margin-top: 1.2rem; }
-article { position: relative; margin: 1rem 0; padding: 1.3rem 1.4rem; border: 1px solid var(--trait); border-left: 5px solid var(--trait); border-radius: 0.8rem; background: var(--surface); box-shadow: var(--ombre); }
-article.ok { border-left-color: var(--ok); }
-article.ko { border-left-color: var(--ko); background: var(--ko-fond); }
+article { position: relative; margin: 1rem 0; padding: 1.3rem 1.4rem; border: 1px solid var(--trait); border-radius: 0.8rem; background: var(--surface); box-shadow: var(--ombre); }
+article.ok { border-color: var(--ok); }
+article.ko { border-color: var(--ko); background: var(--ko-fond); }
 article h2 { margin-top: 0; font-size: 1.25rem; }
 article.ok h2 { display: flex; align-items: flex-start; gap: 0.55rem; }
 article.ok h2::before { content: '\2713'; flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-top: 0.05em; border-radius: 50%; background: var(--ok-fond); color: var(--ok); font: 700 1rem/1 system-ui, sans-serif; }
