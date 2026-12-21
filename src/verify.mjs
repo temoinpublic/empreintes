@@ -84,7 +84,7 @@ function page({ titre, corps, canonique }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${echapper(titre)} | changedon</title>
 <link rel="canonical" href="${SITE}${canonique}">
-<style>body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1a1a1a}code{word-break:break-all;font-size:.9em}dt{font-weight:600;margin-top:.6rem}dd{margin:0}article{border-left:4px solid #2a7d4f;padding:.2rem 1rem;margin:1.2rem 0}article.ko{border-color:#b3261e}header a{color:inherit;font-weight:700;text-decoration:none}input{width:100%;font:inherit;padding:.4rem}</style>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1a1a1a}code{word-break:break-all;font-size:.9em}dt{font-weight:600;margin-top:.6rem}dd{margin:0}article{border:1px solid #2a7d4f;padding:.2rem 1rem;margin:1.2rem 0}article.ko{border-color:#b3261e}header a{color:inherit;font-weight:700;text-decoration:none}input{width:100%;font:inherit;padding:.4rem}</style>
 </head>
 <body>
 <header><a href="${SITE}/">changedon</a></header>
