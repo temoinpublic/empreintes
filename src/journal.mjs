@@ -9,6 +9,25 @@ export const ID_DE_TOUR = /^\d{8}T\d{6}Z$/;
 /** Les fichiers du journal qui se publient ; tout le reste (cache, .bak) reste chez l'entrepot. */
 export const FICHIER_PUBLIE = /^(\d{8}T\d{6}Z\.(json|delta\.json|racine|racine\.ots|racine\.tsr|racine\.jws|racine\.slh)|cle-slh-dsa(-\d+)?\.pub|ancrages\.json|sources-temoin\.json|sources-nommees\.json|depots\.jsonl)$/;
 
+/** Le fichier des depots, a l'adresse publique que les recus et la documentation nomment. */
+export const DEPOTS = 'depots.jsonl';
+const PART_DES_DEPOTS = /^depots-(\d{4})\.jsonl$/;
+
+/**
+ * Les parts de `depots.jsonl`, dans l'ordre. L'entrepot le pousse coupe
+ * (`depots-0001.jsonl`, ...) parce que GitHub refuse un fichier de plus de
+ * 100 Mio ; la construction les recolle, octet pour octet. Une part qui manque
+ * leve : le fichier recolle ne hacherait plus vers la feuille `depots:<n>`.
+ */
+export function partsDesDepots(noms) {
+	const parts = noms.filter((n) => PART_DES_DEPOTS.test(n)).sort();
+	parts.forEach((nom, i) => {
+		const attendu = `depots-${String(i + 1).padStart(4, '0')}.jsonl`;
+		if (nom !== attendu) throw new Error(`part des depots manquante : ${attendu}`);
+	});
+	return parts;
+}
+
 /** Une preuve d'objet publiee par l'entrepot : `preuves/<sha256>.json`. */
 export const PREUVE_PUBLIEE = /^[0-9a-f]{64}\.json$/;
 
@@ -91,11 +110,11 @@ export const SEUIL_ROUGE_H = 36;
 export const SEUIL_CALENDRIER_H = 48;
 /** Un horodatage qualifie par jour : au-dela, le dernier en manque au moins un. */
 export const SEUIL_HORODATAGE_H = 36;
-/** Cloudflare Pages refuse un fichier au-dela de 25 Mio : un releve qui l'atteint casse le deploiement entier. */
-export const LIMITE_FICHIER_PAGES = 25 * 1024 * 1024;
+/** GitHub refuse un fichier au-dela de 100 Mio : un releve qui l'atteint arrete la copie du journal. */
+export const LIMITE_FICHIER_GITHUB = 100 * 1024 * 1024;
 /** Le releve porte l'etat entier et grossit avec lui (D-158) : attention a la moitie de la limite, rouge aux neuf dixiemes. */
-export const SEUIL_RELEVE_ATTENTION = LIMITE_FICHIER_PAGES / 2;
-export const SEUIL_RELEVE_ROUGE = (LIMITE_FICHIER_PAGES * 9) / 10;
+export const SEUIL_RELEVE_ATTENTION = LIMITE_FICHIER_GITHUB / 2;
+export const SEUIL_RELEVE_ROUGE = (LIMITE_FICHIER_GITHUB * 9) / 10;
 
 const enMio = (octets) => (octets / (1024 * 1024)).toFixed(1).replace('.', ',');
 
@@ -103,7 +122,7 @@ const enMio = (octets) => (octets / (1024 * 1024)).toFixed(1).replace('.', ',');
 export function constatDeTaille(tour) {
 	if (!(tour?.octets > SEUIL_RELEVE_ATTENTION)) return null;
 	const niveau = tour.octets > SEUIL_RELEVE_ROUGE ? 'rouge' : 'attention';
-	return { niveau, constat: `releve ${tour.id} : ${enMio(tour.octets)} Mio, la limite d'un fichier Pages est ${enMio(LIMITE_FICHIER_PAGES)} Mio` };
+	return { niveau, constat: `releve ${tour.id} : ${enMio(tour.octets)} Mio, la limite d'un fichier GitHub est ${enMio(LIMITE_FICHIER_GITHUB)} Mio` };
 }
 
 /**
@@ -159,7 +178,7 @@ export function verdict(tours, maintenant = new Date(), copie = null, clesSlh = 
 		monter('attention');
 		constats.push(horodate ? `dernier horodatage qualifie ${horodate.id}, il y a ${Math.round(ageHorodatage)} h` : `aucun horodatage qualifie publie en ${Math.round(ageHorodatage)} h`);
 	}
-	// Le mur de Pages se mesure sur le dernier releve PLEIN : un delta est petit par construction.
+	// La limite se mesure sur le dernier releve PLEIN : un delta est petit par construction.
 	const taille = constatDeTaille(tours.findLast((t) => !t.base) ?? dernier);
 	if (taille) {
 		monter(taille.niveau);

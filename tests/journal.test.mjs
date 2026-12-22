@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FICHIER_PUBLIE, avecLaBase, LIMITE_FICHIER_PAGES, PREUVE_PUBLIEE, SEUIL_RELEVE_ATTENTION, SEUIL_RELEVE_ROUGE, constatDeTaille, indexDesEmpreintes, instantDe, resumeDe, verdict } from '../src/journal.mjs';
+import { FICHIER_PUBLIE, avecLaBase, LIMITE_FICHIER_GITHUB, PREUVE_PUBLIEE, SEUIL_RELEVE_ATTENTION, SEUIL_RELEVE_ROUGE, constatDeTaille, indexDesEmpreintes, instantDe, partsDesDepots, resumeDe, verdict } from '../src/journal.mjs';
 
 const r1 = { id: '20261011T041935Z', precedente: '0', arbre: 'a', racine: 'r1', feuilles: [{ cle: 'src/x', sha256: 'aa11', jour: '2026-10-10' }, { cle: 'manifeste:2026-10-11', sha256: 'bb22', jour: '2026-10-11' }] };
 const r2 = { id: '20261012T101314Z', precedente: 'r1', arbre: 'b', racine: 'r2', feuilles: [{ cle: 'src/x', sha256: 'aa11', jour: '2026-10-10' }, { cle: 'src/y', sha256: 'aa11', jour: '2026-10-12' }, { cle: 'liste:z', sha256: 'cc33', jour: '2026-10-12' }] };
@@ -15,6 +15,13 @@ test('seuls les fichiers du journal se publient, jamais le cache ni une sauvegar
 	assert.ok(PREUVE_PUBLIEE.test(`${'a'.repeat(64)}.json`));
 	for (const f of [`${'a'.repeat(64)}.json.tmp`, 'par-url.json', `${'A'.repeat(64)}.json`]) assert.ok(!PREUVE_PUBLIEE.test(f), f);
 	for (const f of ['20261012T101314Z.racine.ots.bak', 'cache', '../etat.json', 'x.json']) assert.ok(!FICHIER_PUBLIE.test(f), f);
+});
+
+test('les parts des depots se recollent dans l ordre, et une part manquante leve', () => {
+	assert.deepEqual(partsDesDepots(['depots-0002.jsonl', 'ancrages.json', 'depots.jsonl', 'depots-0001.jsonl']), ['depots-0001.jsonl', 'depots-0002.jsonl']);
+	assert.deepEqual(partsDesDepots(['depots.jsonl', 'depots-1.jsonl']), []);
+	assert.throws(() => partsDesDepots(['depots-0001.jsonl', 'depots-0003.jsonl']), /manquante : depots-0002\.jsonl/);
+	assert.throws(() => partsDesDepots(['depots-0002.jsonl']), /manquante : depots-0001\.jsonl/);
 });
 
 test("l'index garde chaque cle d'une empreinte, son jour, son premier et son dernier tour, sans manifestes ni listes", () => {
@@ -103,12 +110,12 @@ test('un releve qui approche la limite d un fichier Pages est un constat : atten
 	assert.equal(constatDeTaille(tour('2026-10-12T10:00:00Z')), null, 'sans taille connue, rien');
 	assert.deepEqual(verdict([recent], maintenant), { alerte: 'ok', constats: [] });
 	const gros = { ...recent, octets: SEUIL_RELEVE_ATTENTION + 1 };
-	assert.deepEqual(verdict([gros], maintenant), { alerte: 'attention', constats: ['releve 20261012T100000Z : 12,5 Mio, la limite d\'un fichier Pages est 25,0 Mio'] });
+	assert.deepEqual(verdict([gros], maintenant), { alerte: 'attention', constats: ['releve 20261012T100000Z : 50,0 Mio, la limite d\'un fichier GitHub est 100,0 Mio'] });
 	const critique = { ...recent, octets: SEUIL_RELEVE_ROUGE + 1 };
 	assert.equal(verdict([critique], maintenant).alerte, 'rouge');
 	assert.equal(verdict([critique, recent], maintenant).alerte, 'ok', 'seul le dernier releve compte : les anciens ne grossissent plus');
 	const delta = { ...tour('2026-10-12T11:00:00Z'), octets: 50000, base: '20261012T100000Z' };
-	assert.equal(verdict([critique, delta], maintenant).alerte, 'rouge', 'un tour en delta est petit par construction : le mur se lit sur le dernier releve plein');
+	assert.equal(verdict([critique, delta], maintenant).alerte, 'rouge', 'un tour en delta est petit par construction : la limite se lit sur le dernier releve plein');
 	assert.equal(verdict([recent, delta], maintenant).alerte, 'ok');
-	assert.equal(LIMITE_FICHIER_PAGES, 26214400);
+	assert.equal(LIMITE_FICHIER_GITHUB, 104857600);
 });
