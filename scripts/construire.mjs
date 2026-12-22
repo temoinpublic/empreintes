@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { FICHIER_PUBLIE, ID_DE_TOUR, PREUVE_PUBLIEE, creerLIndex, resumeDe } from '../src/journal.mjs';
+import { DEPOTS, FICHIER_PUBLIE, ID_DE_TOUR, PREUVE_PUBLIEE, creerLIndex, partsDesDepots, resumeDe } from '../src/journal.mjs';
 import { lecteurDeReleves } from '../src/chaine.mjs';
 import { INDEX_MEMENTO, SOURCES_TEMOIN, creerLesVersions } from '../src/memento.mjs';
 import { BESOINS } from '../src/besoins.mjs';
@@ -71,6 +71,8 @@ for (const id of ids) {
 
 fs.rmSync(DIST, { recursive: true, force: true });
 for (const f of fichiers) ecrire(path.join('empreintes', f), fs.readFileSync(path.join(DONNEES, f)));
+const partsDepots = partsDesDepots(fs.readdirSync(DONNEES));
+if (partsDepots.length) ecrire(path.join('empreintes', DEPOTS), Buffer.concat(partsDepots.map((f) => fs.readFileSync(path.join(DONNEES, f)))));
 const index = indexEnCours.parts();
 for (const [prefixe, part] of Object.entries(index)) ecrire(`index/${prefixe}.json`, JSON.stringify(part));
 ecrire(INDEX_MEMENTO, `${JSON.stringify(versionsTemoin.index())}\n`);

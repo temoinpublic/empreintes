@@ -56,7 +56,9 @@ Surface publique et miroir du journal des empreintes de l'entrepot (D-158).
   `.ots` est liee a la racine, le bloc se confirme chez un explorateur.
   `tests/dossier.test.mjs` coupe le reseau.
 - Rien que des empreintes : `FICHIER_PUBLIE` fixe ce qui se publie de
-  `donnees/empreintes/`.
+  `donnees/empreintes/`. `depots.jsonl` y arrive entier ou en parts
+  (`depots-0001.jsonl`, ..., 100 000 lignes chacune) : la construction les
+  recolle a l'octet pres et l'adresse publique ne change pas.
 - Un tour se publie PLEIN (`<id>.json`) ou EN DELTA (`<id>.delta.json`, D-158 :
   un releve plein par jour, celui du `.tsr`, des deltas entre). Le delta porte
   les memes champs sans `feuilles`, plus `base` (l'identifiant du releve plein
@@ -66,8 +68,8 @@ Surface publique et miroir du journal des empreintes de l'entrepot (D-158).
   releve plein ; l'arbre et la racine ne changent pas, donc `verifierReleve` juge
   la reconstruction. Toute lecture d'un releve (construction, verificateur, script,
   recu) passe par le lecteur, jamais par `<id>.json` en dur ; `tours.json` porte
-  `base` par tour (null pour un releve plein) et la sonde mesure le mur de Pages
-  sur le dernier releve PLEIN.
+  `base` par tour (null pour un releve plein) et la sonde mesure la limite de
+  100 Mio de GitHub sur le dernier releve PLEIN.
 - Une page affiche, elle n'explique pas ; deux-points soudes (` `),
   tenu par `tests/pages.test.mjs`.
 - Sonde : `/health` (Pages Function), 200 toujours, `alerte` sur l'age du
