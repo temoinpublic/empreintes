@@ -41,7 +41,7 @@ export const OFFRES_DE_L_ACCUEIL = [
 	{ chemin: CHEMIN_OFFRE_DRH, nom: 'les services du personnel' }
 ];
 
-/** Les registres financiers que l'entrepot relit avec un temoin tiers (`sources-temoin.json`, 28/10/2026), par autorite. */
+/** Les registres financiers des sources temoin de l'entrepot (`sources-temoin.json`, 28/10/2026), par autorite. */
 export const REGISTRES_DE_CONFORMITE = [
 	{ autorite: 'ESMA', registres: ['prestataires de services sur crypto-actifs agréés (MiCA)', 'prestataires non conformes (MiCA)', 'livres blancs des autres crypto-actifs (MiCA)', 'émetteurs de jetons se référant à des actifs (MiCA)', 'émetteurs de jetons de monnaie électronique (MiCA)', 'entreprises d’investissement et sociétés de gestion agréées', 'administrateurs d’indices de référence', 'actions exemptées des règles de vente à découvert'] },
 	{ autorite: 'AMF', registres: ['prestataires sur actifs numériques enregistrés (PSAN)', 'sociétés de gestion de portefeuille agréées', 'décisions de la Commission des sanctions'] },

@@ -1,8 +1,8 @@
 // Memento (RFC 7089) sur les sources temoin de l'entrepot (D-205) : pour une
 // adresse reecrite en place, la serie de ses versions datees, chacune une
 // empreinte du journal. Temoin public ne sert aucun contenu : une version est
-// une empreinte, un tour et le renvoi vers la copie du temoin tiers (Internet
-// Archive). Pur : la construction ecrit `memento/index.json`, la Function le lit.
+// une empreinte et un tour, sans renvoi vers une copie du contenu chez un
+// tiers (2026-12-22). Pur : la construction ecrit `memento/index.json`, la Function le lit.
 //
 //   /memento/timemap/link/<adresse>   la TimeMap, toutes les versions (application/link-format)
 //   /memento/timegate/<adresse>       302 vers la version la plus proche de `Accept-Datetime`
@@ -130,9 +130,6 @@ export function timeMap(base, source) {
 	return `${lignes.join(',\n')}\n`;
 }
 
-/** La copie du temoin tiers au plus pres de l'instant : l'Internet Archive resout vers sa capture la plus proche. */
-export const copieDuTemoin = (url, instant) => `https://web.archive.org/web/${instant.replace(/\D/g, '').slice(0, 14)}/${url}`;
-
 const texte = (statut, corps) => ({ statut, entetes: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }, corps: `${corps}\n` });
 
 /**
@@ -167,10 +164,10 @@ export function reponse(index, url, { acceptDatetime = null, accept = '' } = {})
 		'cache-control': 'public, max-age=3600'
 	};
 	if (/application\/json/.test(accept)) {
-		const corps = { source: source.nom, url: source.url, tour: v.tour, instant: v.instant, jour: v.jour, sha256: v.sha256, racine: v.racine, dernier: v.dernier, releve: `${base}/empreintes/${fichierDuReleve(v)}`, temoin: copieDuTemoin(source.url, v.instant) };
+		const corps = { source: source.nom, url: source.url, tour: v.tour, instant: v.instant, jour: v.jour, sha256: v.sha256, racine: v.racine, dernier: v.dernier, releve: `${base}/empreintes/${fichierDuReleve(v)}` };
 		return { statut: 200, entetes: { ...entetes, 'content-type': 'application/json; charset=utf-8' }, corps: `${JSON.stringify(corps, null, 1)}\n` };
 	}
-	const corps = pageMemento({ nom: source.nom, url: source.url, version: v, position: position + 1, total: source.versions.length, temoin: copieDuTemoin(source.url, v.instant) });
+	const corps = pageMemento({ nom: source.nom, url: source.url, version: v, position: position + 1, total: source.versions.length });
 	return { statut: 200, entetes: { ...entetes, 'content-type': 'text/html; charset=utf-8' }, corps };
 }
 

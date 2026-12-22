@@ -1285,10 +1285,10 @@ export function pageOffreConformite(registres = REGISTRES_DE_CONFORMITE, piece =
 	const nombreDeRegistres = registres.reduce((n, r) => n + r.registres.length, 0);
 	return gabarit(EDITIONS.fr, {
 		titre,
-		description: `Chaque version de ${nombreDeRegistres} registres de l’ESMA, de l’AMF, de l’ACPR et de la HATVP, gardée avec sa date et un témoin tiers, pour retrouver l’état d’un registre au jour d’une entrée en relation. Liste d’attente ouverte.`,
+		description: `Chaque version de ${nombreDeRegistres} registres de l’ESMA, de l’AMF, de l’ACPR et de la HATVP, gardée avec sa date et son empreinte, pour retrouver l’état d’un registre au jour d’une entrée en relation. Liste d’attente ouverte.`,
 		chemin: CHEMIN_OFFRE_CONFORMITE,
 		corps: `<section class="une une-page"><h1>${titre}</h1>
-<p class="chapeau">Les registres de l’ESMA, de l’AMF et de la HATVP sont réécrits en place et ne gardent aucune version passée. Témoin public date chaque version lue au registre public, avec l’empreinte du fichier et la copie d’un témoin tiers, l’Internet Archive.</p></section>
+<p class="chapeau">Les registres de l’ESMA, de l’AMF et de la HATVP sont réécrits en place et ne gardent aucune version passée. Témoin public date chaque version lue au registre public, avec l’empreinte du fichier.</p></section>
 ${formulaireDAttente('conformite')}
 <h2>Ce que l’offre ajoutera</h2>
 <ul>
@@ -1332,11 +1332,11 @@ export function pageAttente(issue, offre = 'marches-publics') {
 	});
 }
 
-/** Une version d'une source temoin (Memento, D-205) : l'empreinte datee, le tour, et la copie du temoin tiers. Francais seulement. */
+/** Une version d'une source temoin (Memento, D-205) : l'empreinte datee et le tour, sans renvoi vers une copie du contenu. Francais seulement. */
 /** Le fichier publie du releve d'une version Memento, plein ou en delta ; un index d'avant ce champ ne portait que des pleins. */
 export const fichierDuReleve = (v) => v.releve ?? `${v.tour}.json`;
 
-export function pageMemento({ nom, url, version, position, total, temoin }) {
+export function pageMemento({ nom, url, version, position, total }) {
 	const e = EDITIONS.fr;
 	const quand = dateHeure(version.instant);
 	const adresse = echapper(url);
@@ -1352,9 +1352,8 @@ export function pageMemento({ nom, url, version, position, total, temoin }) {
 <tr><th>Empreinte SHA-256</th><td><code>${version.sha256}</code></td></tr>
 <tr><th>Tour du journal</th><td><a href="/empreintes/${echapper(fichierDuReleve(version))}">${version.tour}</a></td></tr>
 <tr><th>Jour de lecture</th><td>${version.jour ?? '-'}</td></tr>
-<tr><th>Copie du témoin</th><td><a href="${echapper(temoin)}" rel="nofollow">Internet Archive, au plus près de cet instant</a></td></tr>
 </table>
-<p>${e.marque} ne garde pas le contenu, seulement son empreinte datée${NBSP}: le fichier se relit chez son éditeur ou chez le témoin, et son SHA-256 doit être celui-ci.</p>
+<p>${e.marque} ne garde pas le contenu, seulement son empreinte datée${NBSP}: le fichier se relit chez son éditeur, et son SHA-256 doit être celui-ci.</p>
 <p><a class="bouton" href="/verifier?empreinte=${version.sha256}">Vérifier cette empreinte</a> <a class="bouton" href="/memento/timemap/link/${adresse}">Toutes les versions</a></p>`
 	});
 }
