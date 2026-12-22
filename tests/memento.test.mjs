@@ -1,7 +1,8 @@
 // Memento (RFC 7089) sur les sources temoin : les versions tirees des releves, les trois routes, la Function.
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHEMIN, INDEX_MEMENTO, LINK_FORMAT, SOURCES_TEMOIN, adresseDe, cheminMementoRetabli, choisirLaVersion, copieDuTemoin, creerLesVersions, dateHttp, lireLaDemande, reponse, timeMap, trouverLaSource } from '../src/memento.mjs';
+import { CHEMIN, INDEX_MEMENTO, LINK_FORMAT, SOURCES_TEMOIN, adresseDe, cheminMementoRetabli, choisirLaVersion, creerLesVersions, dateHttp, lireLaDemande, reponse, timeMap, trouverLaSource } from '../src/memento.mjs';
 import { onRequestGet } from '../functions/memento/[[chemin]].js';
 import { onRequest } from '../functions/_middleware.js';
 
@@ -80,9 +81,8 @@ test('trouverLaSource ignore la barre finale ; choisirLaVersion prend la dernier
 	assert.equal(choisirLaVersion([], 'Wed, 01 Jan 2020 00:00:00 GMT'), null);
 });
 
-test('dateHttp, copieDuTemoin et la TimeMap au format link', () => {
+test('dateHttp et la TimeMap au format link', () => {
 	assert.equal(dateHttp('2026-10-01T04:00:00Z'), 'Thu, 01 Oct 2026 04:00:00 GMT');
-	assert.equal(copieDuTemoin(CASPS, '2026-10-01T04:00:00Z'), `https://web.archive.org/web/20261001040000/${CASPS}`);
 	const index = indexDeTest();
 	const lignes = timeMap(SITE, index['qualiopi-organismes-formation']).trimEnd().split(',\n');
 	assert.equal(lignes[0], `<${QUALIOPI}>; rel="original"`);
@@ -127,7 +127,6 @@ test('reponse : TimeMap, TimeGate et version, en HTML ou en JSON, et les refus',
 	assert.match(page.corps, /<h1>qualiopi-organismes-formation<\/h1>/);
 	assert.match(page.corps, /Version 2 sur 3 : 03\/10\/2026 04:00 UTC/);
 	assert.match(page.corps, new RegExp(`<code>${B}</code>`));
-	assert.match(page.corps, /web\.archive\.org\/web\/20261003040000\//);
 	assert.match(page.corps, /<meta name="robots" content="noindex,follow">/);
 	assert.deepEqual(page.corps.match(/[^\S ][:;?!»]/g), null, 'aucun deux-points en tete de ligne');
 	assert.doesNotMatch(page.corps, /qualifi|certifi/i);
@@ -135,7 +134,7 @@ test('reponse : TimeMap, TimeGate et version, en HTML ou en JSON, et les refus',
 	assert.match(json.entetes['content-type'], /^application\/json/);
 	const corps = JSON.parse(json.corps);
 	assert.deepEqual([corps.source, corps.sha256, corps.racine, corps.releve], ['qualiopi-organismes-formation', B, 'r3', `${SITE}/empreintes/20261003T040000Z.json`]);
-	assert.equal(corps.temoin, copieDuTemoin(QUALIOPI, '2026-10-03T04:00:00Z'));
+	assert.equal('temoin' in corps, false);
 	for (const [url, motif] of [
 		[`${SITE}/memento/x`, /Adresse Memento inconnue/],
 		[`${SITE}/memento/timegate/https://x.y/z`, /n'est pas une source temoin/],
@@ -209,4 +208,23 @@ test('une version vue dans un tour en delta mene au fichier delta publie', () =>
 	assert.match(page, /href="\/empreintes\/20261003T040000Z\.delta\.json"/);
 	const ancien = JSON.parse(reponse(index, `${SITE}/memento/20261001T040000Z/${QUALIOPI}`, { accept: 'application/json' }).corps);
 	assert.equal(ancien.releve, `${SITE}/empreintes/20261001T040000Z.json`);
+});
+
+test('aucune reponse Memento ne renvoie vers une copie du contenu chez une archive (2026-12-22)', () => {
+	const index = indexDeTest();
+	const ARCHIVE = /archive\.org|archive\.(today|ph|is)|arquivo\.pt|commoncrawl/i;
+	const demandes = [
+		[`${SITE}/memento/timemap/link/${QUALIOPI}`, {}],
+		[`${SITE}/memento/timegate/${QUALIOPI}`, { acceptDatetime: 'Sat, 03 Oct 2026 04:00:00 GMT' }],
+		...index['qualiopi-organismes-formation'].versions.flatMap((v) => [
+			[`${SITE}/memento/${v.tour}/${QUALIOPI}`, {}],
+			[`${SITE}/memento/${v.tour}/${QUALIOPI}`, { accept: 'application/json' }]
+		])
+	];
+	for (const [url, options] of demandes) {
+		const r = reponse(index, url, options);
+		assert.doesNotMatch(`${JSON.stringify(r.entetes)}\n${r.corps}`, ARCHIVE, url);
+	}
+	assert.doesNotMatch(JSON.stringify(index), ARCHIVE);
+	assert.doesNotMatch(readFileSync(new URL('../src/memento.mjs', import.meta.url), 'utf8'), ARCHIVE);
 });
