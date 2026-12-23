@@ -56,7 +56,7 @@ const chaineHexadecimale = (h) => {
 	return (hex.length % 2 ? `${hex}0` : hex).replace(/../g, (o) => String.fromCharCode(parseInt(o, 16)));
 };
 
-/** Les octets en clair d'un flux FlateDecode et s'il est sorti ENTIER : `clair` null au-dela de `max` ou sans rien de lisible, `entier` faux sur une fin tronquee ou abimee. */
+/** Les octets en clair d'un flux FlateDecode et s'il est sorti ENTIER : `clair` null au-dela de `max` (`depasse`) ou sans rien de lisible, `entier` faux sur une fin tronquee ou abimee. */
 export async function degonfler(octets, max = FLUX_CLAIR_MAX) {
 	const lecteur = new Blob([octets]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
 	const morceaux = [];
@@ -69,7 +69,7 @@ export async function degonfler(octets, max = FLUX_CLAIR_MAX) {
 			total += value.byteLength;
 			if (total > max) {
 				await lecteur.cancel();
-				return { clair: null, entier: false };
+				return { clair: null, entier: false, depasse: true };
 			}
 			morceaux.push(value);
 		}
@@ -173,29 +173,35 @@ function chaineLitterale(s, debut) {
  * donne (`/L`, `/Length`, PDF 2.0) ; sinon le premier `EI` isole que suit ce qui
  * ressemble a des instructions : un debut de jeton, puis aucun octet de controle
  * (des pixels en portent presque toujours, un texte accentue jamais). Sans un tel
- * `EI`, le premier : au pire, la lecture d'avant.
+ * `EI`, le premier : au pire, la lecture d'avant. `bi` est la place du `BI` de
+ * l'image (-1 sans lui) ; `suite`, garde d'une image a l'autre, retient le
+ * prochain `EI` admis.
  */
-function finDeLImageEnLigne(s, debut) {
-	const longueur = longueurDeLImage(s, debut);
+function finDeLImageEnLigne(s, debut, bi, suite) {
+	const longueur = longueurDeLImage(s, bi, debut);
 	if (longueur !== null) {
 		const fin = debut + 1 + longueur;
-		const ei = /^\s*EI(?=\s|$)/.exec(s.slice(fin));
+		const ei = /^\s{0,64}EI(?=\s|$)/.exec(s.slice(fin));
 		if (ei) return fin + ei[0].length;
 	}
 	const ei = /\sEI(?=\s|$)/g;
 	ei.lastIndex = debut;
-	let premier = null;
-	for (let m = ei.exec(s); m; m = ei.exec(s)) {
-		const fin = m.index + m[0].length;
-		premier ??= fin;
-		if (SUITE_D_INSTRUCTIONS.test(s.slice(fin, fin + LUS_APRES_EI))) return fin;
+	const premier = ei.exec(s);
+	if (!premier) return s.length;
+	if (suite.place < debut) {
+		suite.place = Infinity;
+		for (let m = premier; m; m = ei.exec(s)) {
+			const fin = m.index + m[0].length;
+			if (!SUITE_D_INSTRUCTIONS.test(s.slice(fin, fin + LUS_APRES_EI))) continue;
+			Object.assign(suite, { place: m.index, fin });
+			break;
+		}
 	}
-	return premier ?? s.length;
+	return suite.place === Infinity ? premier.index + premier[0].length : suite.fin;
 }
 
 /** La longueur declaree d'une image en ligne, lue dans son dictionnaire entre `BI` et `ID` ; null sans elle. */
-function longueurDeLImage(s, id) {
-	const bi = s.lastIndexOf('BI', id);
+function longueurDeLImage(s, bi, id) {
 	if (bi < 0) return null;
 	const m = /\/(?:L|Length)\s+(\d+)\b/.exec(s.slice(bi, id));
 	return m ? Number(m[1]) : null;
@@ -204,6 +210,8 @@ function longueurDeLImage(s, id) {
 /** Les jetons d'un flux de contenu : `{ type: 'chaine' | 'nombre' | 'nom' | 'delimiteur' | 'operateur', valeur }`, les images en ligne sautees. */
 function* jetons(s) {
 	let i = 0;
+	let bi = -1;
+	const suite = { place: -1, fin: -1 };
 	while (i < s.length) {
 		const c = s[i];
 		if (/\s|\0/.test(c)) i++;
@@ -235,7 +243,11 @@ function* jetons(s) {
 			else if (/^[+-.\d]/.test(mot)) yield { type: 'nombre', valeur: parseFloat(mot) };
 			else {
 				yield { type: 'operateur', valeur: mot };
-				if (mot === 'ID') i = finDeLImageEnLigne(s, i);
+				if (mot === 'BI') bi = i;
+				else if (mot === 'ID') {
+					i = finDeLImageEnLigne(s, i, bi, suite);
+					bi = -1;
+				}
 			}
 		}
 	}
@@ -331,11 +343,11 @@ export async function lireLeTexte(octets) {
 			continue;
 		}
 		const max = Math.min(FLUX_CLAIR_MAX, reste);
-		const { clair, entier } = flux.flate ? await degonfler(flux.octets, max) : { clair: flux.octets, entier: true };
+		const { clair, entier, depasse } = flux.flate ? await degonfler(flux.octets, max) : { clair: flux.octets, entier: true };
+		if (flux.flate) reste -= depasse ? max : (clair?.byteLength ?? 0);
 		if (!clair && max < FLUX_CLAIR_MAX) return inconnu;
 		if (!entier) etendue = ETENDUE.partielle;
 		if (!clair) continue;
-		if (flux.flate) reste -= clair.byteLength;
 		const lisible = latin1.decode(clair);
 		// Un flux sans objet texte ne montre rien, sauf la suite d'un flux coupe.
 		if (!lecteur.coupe() && !/\bBT\b/.test(lisible)) continue;

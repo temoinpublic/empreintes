@@ -350,5 +350,9 @@ async function verifierCades(b64, empreinte, instant, autorites) {
 export async function verifierSignatureDuDeposant(signature, empreinte, instant, autorites = null) {
 	if (!estUneSignature(signature)) return { ok: false, raisons: ['ni JWS compact ni CAdES en base64'], certificat: null };
 	if (!HEX64.test(empreinte ?? '')) return { ok: false, raisons: ['empreinte illisible'], certificat: null };
-	return estUnJws(signature) ? verifierJws(signature, empreinte, instant, autorites) : verifierCades(signature, empreinte, instant, autorites);
+	try {
+		return await (estUnJws(signature) ? verifierJws : verifierCades)(signature, empreinte, instant, autorites);
+	} catch {
+		return { ok: false, raisons: ['signature illisible'], certificat: null };
+	}
 }

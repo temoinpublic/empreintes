@@ -1,6 +1,6 @@
 // La liste d'attente d'une offre pas encore ouverte (D-200) : une adresse
 // electronique, le profil de qui attend, le jour. Rien d'autre n'est garde :
-// ni adresse IP, ni cookie. La reponse est la meme pour une adresse nouvelle et
+// ni adresse IP (son hache sale du jour borne les inscriptions), ni cookie. La reponse est la meme pour une adresse nouvelle et
 // pour une adresse deja inscrite, pour ne rien dire de qui attend deja.
 
 /**
@@ -25,6 +25,8 @@ export const offreConnue = (offre) => (Object.hasOwn(PROFILS_DES_OFFRES, offre) 
 
 /** Au-dela, une offre refuse les inscriptions du jour : un robot ne remplit pas la table. */
 export const PLAFOND_DU_JOUR = 200;
+/** Au plus autant d'inscriptions par visiteur et par jour, toutes offres confondues. */
+export const INSCRIPTIONS_PAR_VISITEUR = 10;
 
 const ADRESSE = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
 

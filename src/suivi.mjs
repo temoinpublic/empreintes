@@ -12,12 +12,14 @@ import { sha256 } from './chaine.mjs';
 import { apresLeCurseur, avantLeCurseur, pageDe } from './curseur.mjs';
 import { idDuRecu, jourDe, recuDe, selAleatoire } from './depot.mjs';
 import { LECTURES_PAR_JOUR, empreinteDEntree, idDArticle, lireFlux, planDuJour, repriseApres } from './flux.mjs';
-import { inserer, temoigner } from './service.mjs';
+import { inserer, prendreUnEssai, temoigner } from './service.mjs';
 import { urlAdmise } from './temoin.mjs';
 
 /** Au plus tant de flux suivis, et tant d'inscriptions par jour. */
 export const FLUX_MAX = 200;
 export const INSCRIPTIONS_PAR_JOUR = 20;
+/** Au plus tant de flux lus a l'inscription par visiteur et par jour, refuses compris. */
+export const ESSAIS_PAR_VISITEUR = 10;
 /** Au plus tant de lectures d'articles par tournee horaire, tous flux confondus. */
 export const LECTURES_PAR_TOURNEE = 10;
 /** Les flux de DONNEES de la flotte : ils changent chaque heure et ne sont pas des publications. */
@@ -44,7 +46,7 @@ export const idDuFlux = async (url) => (await sha256(`flux\n${url}\n`)).slice(0,
  * Inscrit un flux : `{ url }`. Le flux est lu une fois et doit etre un RSS 2.0
  * ou un Atom 1.0 ; rend `{ id, jeton }`, le jeton n'etant garde que hache.
  */
-export async function inscrireFlux({ db, corps, maintenant = new Date(), temoin = temoigner }) {
+export async function inscrireFlux({ db, corps, adresse = null, maintenant = new Date(), temoin = temoigner }) {
 	const url = typeof corps?.url === 'string' ? corps.url.trim() : null;
 	if (!url || Object.keys(corps).some((k) => k !== 'url')) return refus(400, 'demande illisible', ['url : l adresse du flux, seule']);
 	const admise = urlAdmise(url);
@@ -56,6 +58,7 @@ export async function inscrireFlux({ db, corps, maintenant = new Date(), temoin 
 	const actifs = (await un(db, 'SELECT COUNT(*) AS n FROM flux WHERE retire IS NULL')).n;
 	const duJour = (await un(db, 'SELECT COUNT(*) AS n FROM flux WHERE inscrit >= ?', jour)).n;
 	if (actifs >= FLUX_MAX || duJour >= INSCRIPTIONS_PAR_JOUR) return refus(429, 'plafond des flux atteint');
+	if (!(await prendreUnEssai(db, { usage: 'flux', adresse, max: ESSAIS_PAR_VISITEUR, maintenant }))) return refus(429, 'plafond de cette adresse atteint');
 	let lu;
 	let flux;
 	try {

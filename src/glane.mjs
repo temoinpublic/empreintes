@@ -9,6 +9,7 @@
 
 import { surSiteOfficiel } from './acte.mjs';
 import { nommeUnePersonne } from './personne.mjs';
+import { sansBalises } from './temoin.mjs';
 
 /** Le nom par lequel un `robots.txt` designe la glane, et l'agent qu'elle annonce. */
 export const JETON_ROBOT = 'temoinpublic';
@@ -29,8 +30,7 @@ const ENTITES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', e
 
 /** Le texte d'un fragment HTML : balises retirees, entites courantes rendues, espaces reduits. */
 export function texteDuHtml(html) {
-	return String(html)
-		.replace(/<[^>]*>/g, ' ')
+	return sansBalises(String(html))
 		.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
 		.replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(Number.parseInt(n, 16)))
 		.replace(/&([a-z]+);/gi, (m, nom) => ENTITES[nom.toLowerCase()] ?? m)
@@ -38,11 +38,25 @@ export function texteDuHtml(html) {
 		.trim();
 }
 
+/** Les elements `<a>` d'une page, `{ attributs, contenu }`; un lien non ferme n'en est pas un. */
+function* ancres(html) {
+	const page = html.slice(0, html.lastIndexOf('>') + 1);
+	const ouvrante = /<a\b([^>]*)>/gi;
+	const fermante = /<\/a>/gi;
+	for (let m = ouvrante.exec(page); m; m = ouvrante.exec(page)) {
+		fermante.lastIndex = ouvrante.lastIndex;
+		const fin = fermante.exec(page);
+		if (!fin) return;
+		yield { attributs: m[1], contenu: page.slice(ouvrante.lastIndex, fin.index) };
+		ouvrante.lastIndex = fermante.lastIndex;
+	}
+}
+
 /** Les liens d'une page, `{ href, texte }`, adresses absolues sans ancre ; `title` quand le lien n'a pas de texte. */
 export function liensDe(html, base) {
 	const liens = [];
-	for (const m of String(html).matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
-		const href = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(m[1]);
+	for (const { attributs, contenu } of ancres(String(html))) {
+		const href = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attributs);
 		if (!href) continue;
 		const brut = texteDuHtml(href[1] ?? href[2]);
 		if (!brut || /^(?:#|mailto:|tel:|javascript:)/i.test(brut)) continue;
@@ -54,8 +68,8 @@ export function liensDe(html, base) {
 		}
 		if (!/^https?:$/.test(url.protocol)) continue;
 		url.hash = '';
-		const titre = /\btitle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(m[1]);
-		liens.push({ href: url.href, texte: texteDuHtml(m[2]) || texteDuHtml(titre?.[1] ?? titre?.[2] ?? '') });
+		const titre = /\btitle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attributs);
+		liens.push({ href: url.href, texte: texteDuHtml(contenu) || texteDuHtml(titre?.[1] ?? titre?.[2] ?? '') });
 	}
 	return liens;
 }
@@ -229,10 +243,20 @@ export function reglesRobots(texte, jeton = JETON_ROBOT) {
 	return (nous.length ? nous : groupes.filter((g) => g.agents.includes('*'))).flatMap((g) => g.regles);
 }
 
-function motifEnRegExp(motif) {
+/** Vrai quand le chemin suit le motif (`*`, et `$` final). */
+function suitLeMotif(motif, chemin) {
 	const ancre = motif.endsWith('$');
-	const corps = (ancre ? motif.slice(0, -1) : motif).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-	return new RegExp(`^${corps}${ancre ? '$' : ''}`);
+	const [tete, ...suites] = (ancre ? motif.slice(0, -1) : motif).split('*');
+	if (!chemin.startsWith(tete)) return false;
+	const queue = ancre ? suites.pop() : null;
+	if (queue === undefined) return chemin === tete;
+	let i = tete.length;
+	for (const suite of suites) {
+		const j = chemin.indexOf(suite, i);
+		if (j < 0) return false;
+		i = j + suite.length;
+	}
+	return queue === null || (chemin.length - queue.length >= i && chemin.endsWith(queue));
 }
 
 /** Vrai si les regles permettent l'adresse : la regle la plus longue l'emporte, `Allow` a egalite. */
@@ -242,7 +266,7 @@ export function robotsPermet(regles, url) {
 	if (chemin === '/robots.txt') return true;
 	let meilleure = null;
 	for (const r of regles) {
-		if (!motifEnRegExp(r.motif).test(chemin)) continue;
+		if (!suitLeMotif(r.motif, chemin)) continue;
 		if (!meilleure || r.motif.length > meilleure.motif.length || (r.motif.length === meilleure.motif.length && r.permis)) meilleure = r;
 	}
 	return meilleure ? meilleure.permis : true;

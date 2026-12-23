@@ -981,7 +981,7 @@ ${entrees.map((d) => ligneDActe(d, nomDe)).join('\n')}
 }
 
 /** La page `/disparus` publiee, la section des actes a sa place. */
-export const avecLesActes = (html, section) => html.replace(MARQUE_DES_ACTES, section);
+export const avecLesActes = (html, section) => html.replace(MARQUE_DES_ACTES, () => section);
 
 /** Les documents d'un site. */
 export function pageDisparusDuSite({ site, entrees }) {

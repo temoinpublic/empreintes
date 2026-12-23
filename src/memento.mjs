@@ -161,7 +161,9 @@ export function reponse(index, url, { acceptDatetime = null, accept = '' } = {})
 	const entetes = {
 		'memento-datetime': dateHttp(v.instant),
 		link: [...liens, lienFormat(a.timegate, [`rel="timegate"`]), lienFormat(a.memento(v.tour), [`rel="memento"`, `datetime="${dateHttp(v.instant)}"`])].join(', '),
-		'cache-control': 'public, max-age=3600'
+		// Une adresse, deux formes : Cloudflare ignore `vary`, d'ou `private` (voir `src/collectivite.mjs`).
+		vary: 'accept',
+		'cache-control': 'private, max-age=3600'
 	};
 	if (/application\/json/.test(accept)) {
 		const corps = { source: source.nom, url: source.url, tour: v.tour, instant: v.instant, jour: v.jour, sha256: v.sha256, racine: v.racine, dernier: v.dernier, releve: `${base}/empreintes/${fichierDuReleve(v)}` };

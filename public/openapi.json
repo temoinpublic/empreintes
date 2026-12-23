@@ -83,7 +83,7 @@
      "400": { "description": "Demande illisible, adresse refusée" },
      "409": { "description": "Flux déjà suivi" },
      "422": { "description": "Flux illisible" },
-     "429": { "description": "Plafond des flux atteint" }
+     "429": { "description": "Plafond des flux ou de cette adresse atteint" }
     }
    }
   },
