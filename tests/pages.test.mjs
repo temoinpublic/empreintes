@@ -269,3 +269,16 @@ test("l'accueil ne porte ni « Gratuit, sans compte » ni l'anaphore « à tout 
 		assert.doesNotMatch(texte, /à tout moment, sans compte|jederzeit, ohne Konto/);
 	}
 });
+
+// Sous 16 px, l'iPhone agrandit toute la page des qu'un champ prend la main, et ne la reduit plus :
+// la case ou coller une adresse etait a 14,7 px jusqu'au 2026-12-23.
+test('aucune regle ne pose un champ de saisie sous 16 px', () => {
+	const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+	const petites = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(([, selecteur, regles]) => {
+		if (!/(^|[\s,>])(input|select|textarea)\b/.test(selecteur)) return false;
+		const taille = /font-size:\s*([\d.]+)(rem|px|em)/.exec(regles);
+		return taille && Number(taille[1]) * (taille[2] === 'px' ? 1 : 16) < 16;
+	});
+	assert.deepEqual(petites.map(([, selecteur]) => selecteur.trim()), []);
+	assert.match(css, /input\[type='text'\][^{]*\{[^}]*font-size: 1rem/);
+});
