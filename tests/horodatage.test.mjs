@@ -2,8 +2,12 @@
 // vrais fichiers `.racine.tsr` du journal publie, et chaque alteration qui doit se voir.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { X509Certificate } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { FORMULES } from '../src/documentation.mjs';
 import { AUTORITES_QUALIFIEES, tourHorodate, verifierHorodatage, verifierHorodatages } from '../src/horodatage.mjs';
 
 const DONNEES = path.resolve(import.meta.dirname, '..', 'donnees', 'empreintes');
@@ -86,4 +90,23 @@ test('la liste des tours : chaque horodatage relu contre la racine du tour, les 
 	const faux = await verifierHorodatages([{ ...tours[0], racine: 'f'.repeat(64) }], lire);
 	assert.equal(faux.ok, false);
 	assert.deepEqual(faux.raisons, [`${id} : l'empreinte horodatee n'est pas celle de la racine du tour`]);
+});
+
+const PEM = path.resolve(import.meta.dirname, '..', 'public', 'confiance', 'autorite-horodatage.pem');
+
+test('le certificat publie est celui de l autorite epinglee', () => {
+	assert.equal(new X509Certificate(fs.readFileSync(PEM)).fingerprint256.replaceAll(':', '').toLowerCase(), AUTORITES_QUALIFIEES[0].empreinte);
+});
+
+// 2026-12-23 : sans le certificat, la commande publiee rendait « Verification: FAILED » sur une preuve juste.
+test('la commande openssl de la documentation, telle qu ecrite, verifie un horodatage et refuse une autre racine', () => {
+	const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'tsr-'));
+	fs.copyFileSync(PEM, path.join(dossier, 'autorite-horodatage.pem'));
+	for (const s of ['racine', 'racine.tsr']) fs.copyFileSync(path.join(DONNEES, `${id}.${s}`), path.join(dossier, `${id}.${s}`));
+	const [outil, ...args] = FORMULES.horodatage.replace(/<[^>]+>/g, '').replaceAll('&lt;tour&gt;', id).split(' ');
+	assert.equal(outil, 'openssl');
+	const jouer = () => execFileSync(outil, args, { cwd: dossier, encoding: 'utf8', stdio: 'pipe' });
+	assert.match(jouer(), /Verification: OK/);
+	fs.writeFileSync(path.join(dossier, `${id}.racine`), `${'0'.repeat(64)}\n`);
+	assert.throws(jouer, /message imprint mismatch/);
 });

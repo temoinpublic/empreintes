@@ -56,7 +56,9 @@ test('seule la derniere verification demandee ecrit son verdict', () => {
 	const lancer = source.slice(source.indexOf('const lancer = async'), source.indexOf('// `/verifier?empreinte='));
 	const garde = lancer.indexOf('if (numero !== derniere) return;');
 	assert.ok(garde > 0, 'lancer garde le numero de sa demande');
-	const ecritures = [...source.matchAll(/\$\('resultat'\)\.innerHTML = (?!'')/g)].map((m) => m.index);
+	// Relire une preuve prend une dizaine de secondes : la page le dit avant la premiere lecture.
+	assert.match(lancer, /innerHTML = `<p role="status">\$\{t\.enCours\}<\/p>`;\n\ttry \{/);
+	const ecritures = [...source.matchAll(/\$\('resultat'\)\.innerHTML = (?!`<p role="status">)/g)].map((m) => m.index);
 	const debut = source.indexOf('const lancer = async');
 	assert.ok(ecritures.length > 0);
 	for (const i of ecritures) assert.ok(i > debut + garde, 'aucun verdict n est ecrit avant la garde');
@@ -73,10 +75,10 @@ test('un recu precede d un blanc reste un recu, et la liste des autorites est fa
 		const debut = source.indexOf(`function ${nom}(`);
 		return source.slice(source.lastIndexOf('\n', debut) + 1, source.indexOf('\n}\n', debut) + 2);
 	};
-	const jsonDans = new Function(`${corps('jsonDans')}; return jsonDans;`)();
+	const { lirePiece } = await import('../src/dossier.mjs');
 	const octets = (texte) => new TextEncoder().encode(texte);
-	assert.deepEqual(jsonDans(octets('\n  {"sha256":"ab"}')), { sha256: 'ab' });
-	assert.equal(jsonDans(octets('x{"sha256":"ab"}')), null);
+	assert.deepEqual(lirePiece(octets('\n  {"sha256":"ab"}')).objet, { sha256: 'ab' });
+	assert.equal(lirePiece(octets('x{"sha256":"ab"}')).objet, undefined);
 	const enPanne = new Function('fetch', `${corps('autoritesConnues')}; return autoritesConnues;`);
 	assert.equal(await enPanne(async () => { throw new TypeError('Failed to fetch'); })(), null);
 	assert.equal(await enPanne(async () => ({ ok: false }))(), null);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { RACINE_NULLE, arbre, cheminDAudit, chainer, empreinteDeFeuille, estUnDelta, lecteurDeReleves, lieJusquA, placeDuFichier, racineDepuisChemin, reconstruireReleve, verifierChaine, verifierChaineLegere, verifierLiens, verifierReleve } from '../src/chaine.mjs';
 import { dossierDuJournal } from '../src/disque.mjs';
@@ -279,4 +280,12 @@ test('un tour horodate plus tard n engage un tour plus tot que par une chaine de
 	assert.equal(await lieJusquA(rompue, a.id, c.id, a.racine), false);
 	const recalculee = [a, { ...b, arbre: h(7) }, c];
 	assert.equal(await lieJusquA(recalculee, a.id, c.id, a.racine), false);
+});
+
+// 2026-12-23 : la page ne disait pas qu'une feuille sans jour se hache avec un jour vide. Qui suivait la formule a la
+// lettre trouvait faux 343 tours sur 345.
+test('la documentation dit comment se hache une feuille sans jour', async () => {
+	assert.equal(await empreinteDeFeuille({ cle: 'a', sha256: 'b', jour: null }), createHash('sha256').update('a\nb\n\n').digest('hex'));
+	const pages = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'dist', 'documentation.html'), 'utf8');
+	assert.match(pages, /<code>jour<\/code> vide quand la feuille n’en a pas/);
 });

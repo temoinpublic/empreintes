@@ -200,25 +200,29 @@ export async function reponseAdresse({ db, segments, commune, json = false }) {
 	if (r.statut === 301) return renvoi(r.vers);
 	const forme = json ? FORME_JSON : FORME_HTML;
 	if (r.statut === 404) return forme.introuvable();
-	if (r.statut === 300) return { statut: 300, corps: forme.liste(r.actes), entetes: { ...forme.entetes, ...SANS_INDEX, 'cache-control': 'public, max-age=60' } };
+	if (r.statut === 300) return { statut: 300, corps: forme.liste(r.actes), entetes: { ...forme.entetes, ...SANS_INDEX, 'cache-control': 'private, max-age=60' } };
 	const versions = await versionsDeLaSource({ db, collectivite: r.acte.collectivite, url: r.acte.url });
 	const passage = await passageDeLActe({ db, recu: r.acte.recu });
 	const acte = garde(r.acte);
 	const corps = json
 		? enJson(ficheDeLActe({ adresse: `${EDITIONS.fr.adresse}${cheminDeLActe(acte)}`, acte, versions, passage, date: dateLue(acte), cheminDe: cheminDeLActe }))
 		: pageAdresse({ acte, commune: await commune(r.acte.collectivite), versions, passage, relecture: await relectureDeLActe({ db, recu: r.acte.recu }), date: dateLue(acte) });
-	return { statut: 200, corps, entetes: { ...forme.entetes, ...SANS_INDEX, 'cache-control': 'public, max-age=300' } };
+	return { statut: 200, corps, entetes: { ...forme.entetes, ...SANS_INDEX, 'cache-control': 'private, max-age=300' } };
 }
 
 const enJson = (valeur) => `${JSON.stringify(valeur, null, 1)}\n`;
 
-/** La meme adresse sert la page ou la fiche du schema (D-205), selon `Accept` ; `vary` le dit aux caches. */
-const avecVary = (r) => ({ ...r, entetes: { ...r.entetes, vary: 'accept' } });
+/**
+ * La meme adresse sert la page ou la fiche du schema (D-205), selon `Accept` ; `vary` le dit aux caches. Cloudflare
+ * l'ignore : il a servi la fiche JSON aux visiteurs, et la page aux machines (2026-12-23). D'ou `private` : seul le
+ * navigateur garde ces reponses.
+ */
+const avecVary = (r) => ({ ...r, entetes: { ...r.entetes, vary: 'accept', 'cache-control': 'private, max-age=300' } });
 const FORME_HTML = { entetes: { ...HTML, vary: 'accept' }, introuvable: () => avecVary(introuvable()), liste: pageAdresses };
 const JSON_ADRESSE = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', vary: 'accept' };
 const FORME_JSON = {
 	entetes: JSON_ADRESSE,
-	introuvable: () => ({ statut: 404, corps: enJson({ erreur: 'adresse inconnue' }), entetes: { ...JSON_ADRESSE, 'cache-control': 'public, max-age=300' } }),
+	introuvable: () => ({ statut: 404, corps: enJson({ erreur: 'adresse inconnue' }), entetes: { ...JSON_ADRESSE, 'cache-control': 'private, max-age=300' } }),
 	liste: (actes) => enJson({ adresses: actes.map((a) => `${EDITIONS.fr.adresse}${cheminDeLActe(a)}`) })
 };
 

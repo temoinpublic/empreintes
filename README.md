@@ -21,7 +21,8 @@ node scripts/verifier.mjs --chaine           # la chaine de bout en bout
 node scripts/verifier.mjs <fichier|sha256> --garder preuve.json   # le dossier de preuve, a garder avec le document
 node scripts/verifier.mjs --dossier preuve.json [fichier]          # le relit sans reseau, cles epinglees dans le code
 ots verify donnees/empreintes/<tour>.racine.ots   # l'ancrage Bitcoin
-openssl ts -verify -data donnees/empreintes/<tour>.racine \n  -in donnees/empreintes/<tour>.racine.tsr -CAfile <autorite.pem> -partial_chain   # l'horodatage eIDAS
+openssl ts -verify -data donnees/empreintes/<tour>.racine \
+  -in donnees/empreintes/<tour>.racine.tsr -CAfile public/confiance/autorite-horodatage.pem -partial_chain   # l'horodatage eIDAS
 ```
 
 Le vérificateur (`src/chaine.mjs`, et `src/horodatage.mjs` pour l'horodatage

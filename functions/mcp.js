@@ -1,5 +1,6 @@
 // POST /mcp : le serveur MCP, transport HTTP sans etat ni session.
 import { annuaireDesActifs } from '../src/annuaire.mjs';
+import { archivesDeLEmpreinte } from '../src/journal.mjs';
 import { traiterMessage } from '../src/mcp.mjs';
 import { deposer, ligneEtAdresseDuRecu, lignesDeLEmpreinte } from '../src/service.mjs';
 
@@ -17,6 +18,7 @@ export async function onRequestPost({ request, env }) {
 	const service = {
 		deposer: (corps) => deposer({ db, corps, adresse: request.headers.get('cf-connecting-ip'), annuaire: annuaireDesActifs(env, request.url) }),
 		lignesDeLEmpreinte: (empreinte) => lignesDeLEmpreinte({ db, empreinte }),
+		archivesDeLEmpreinte: (empreinte) => archivesDeLEmpreinte(empreinte, (chemin) => env.ASSETS.fetch(new URL(chemin, request.url))),
 		ligneDuRecu: (id) => ligneEtAdresseDuRecu({ db, id })
 	};
 	const reponse = await traiterMessage(message, service);

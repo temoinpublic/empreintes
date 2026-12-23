@@ -290,7 +290,7 @@ export const TEXTES = {
 			sante: { fr: 'l’état du registre publié', de: 'der Zustand des veröffentlichten Registers' }
 		},
 		verifier: {
-			feuille: { fr: ['feuille'], de: ['Blatt'] },
+			feuille: { fr: ['feuille', '\u00A0; <code>jour</code> vide quand la feuille n’en a pas'], de: ['Blatt', '; <code>jour</code> leer, wenn das Blatt keinen hat'] },
 			arbre: {
 				fr: ['arbre', 'Merkle SHA-256 sur les octets des deux enfants\u00A0; un niveau impair double son dernier nœud'],
 				de: ['Baum', 'Merkle-Baum, SHA-256 über die Bytes der beiden Kinder; eine ungerade Ebene verdoppelt ihren letzten Knoten']
@@ -312,8 +312,8 @@ export const TEXTES = {
 				de: ['Signatur des Einreichers', '; JAdES: ES256, ES384, RS256 oder PS256 unter dem Schlüssel von <code>x5c[0]</code>, Nutzlast angehängt oder abgetrennt; CAdES: ein Unterzeichner, signierte Attribute, RSA oder ECDSA; Zertifikat zum Zeitpunkt der Datierung gültig']
 			},
 			horodatage: {
-				fr: ['horodatage eIDAS', '\u00A0; RFC 3161 sur les octets de <code>&lt;tour&gt;.racine</code>, autorité épinglée <code>sha256 = cd0a3e00a1bdae3a159fa9e3d70f8e664f560fdce16357cbe440ed0b0d88244f</code>'],
-				de: ['eIDAS-Zeitstempel', '; RFC 3161 über die Bytes von <code>&lt;tour&gt;.racine</code>, festgelegte Behörde <code>sha256 = cd0a3e00a1bdae3a159fa9e3d70f8e664f560fdce16357cbe440ed0b0d88244f</code>']
+				fr: ['horodatage eIDAS', '\u00A0; RFC 3161 sur les octets de <code>&lt;tour&gt;.racine</code>, certificat de l’autorité <a href="/confiance/autorite-horodatage.pem">autorite-horodatage.pem</a>, <code>sha256 = cd0a3e00a1bdae3a159fa9e3d70f8e664f560fdce16357cbe440ed0b0d88244f</code>'],
+				de: ['eIDAS-Zeitstempel', '; RFC 3161 über die Bytes von <code>&lt;tour&gt;.racine</code>, Zertifikat der Behörde <a href="/confiance/autorite-horodatage.pem">autorite-horodatage.pem</a>, <code>sha256 = cd0a3e00a1bdae3a159fa9e3d70f8e664f560fdce16357cbe440ed0b0d88244f</code>']
 			},
 			script: { fr: ['script'], de: ['Skript'] }
 		}

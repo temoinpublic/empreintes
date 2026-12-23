@@ -87,6 +87,31 @@ export async function composerDossier({ site, empreinte, vus, tours, lireReleve,
 /** Vrai pour un objet qui se presente comme un dossier de preuve. */
 export const estUnDossier = (d) => d?.format === FORMAT_DU_DOSSIER && Array.isArray(d?.constats) && typeof d?.empreinte === 'string';
 
+const BLANCS = [0x20, 0x09, 0x0a, 0x0d];
+const MARQUE_UTF8 = [0xef, 0xbb, 0xbf];
+/** Ce qui trahit un recu ou un dossier de preuve dans un fichier qui ne se lit plus. */
+const PIECE_CASSEE = /"format"\s*:\s*"dossier-de-preuve\/|"sha256"\s*:\s*"[0-9a-f]{64}"[\s\S]*"depose"\s*:/;
+
+/**
+ * Un fichier lu comme une piece du registre : `{ objet }` quand c'est du JSON, `{ abimee: true }` quand c'etait un recu
+ * ou un dossier (coupe en route, d'une version inconnue), `{}` pour tout autre document. Un recu passe entre deux
+ * logiciels peut gagner un blanc ou une marque UTF-8 en tete : il reste un recu.
+ */
+export function lirePiece(octets) {
+	let debut = MARQUE_UTF8.every((o, i) => octets[i] === o) ? MARQUE_UTF8.length : 0;
+	while (BLANCS.includes(octets[debut])) debut++;
+	if (octets[debut] !== 0x7b) return {};
+	const texte = new TextDecoder().decode(octets.subarray(debut));
+	let objet;
+	try {
+		objet = JSON.parse(texte);
+	} catch {
+		return PIECE_CASSEE.test(texte) ? { abimee: true } : {};
+	}
+	const autreVersion = String(objet.format ?? '').startsWith('dossier-de-preuve/') && !estUnDossier(objet);
+	return autreVersion ? { abimee: true } : { objet };
+}
+
 /** Le nom du fichier a garder a cote du document. */
 export const nomDuDossier = (empreinte) => `preuve-${empreinte.slice(0, 16)}.json`;
 
@@ -137,9 +162,28 @@ function signaturePqRelue(c) {
 	return verifierSignatureSlhDuJournal(depuisBase64(c.signaturePq.signature), c.tour.racine, depuisBase64(c.signaturePq.cle), cle.empreinte);
 }
 
+/** La marque d'une attestation Bitcoin dans un fichier `.ots` ; suivent la longueur de sa charge, puis le bloc. */
+const MARQUE_BITCOIN = [0x05, 0x88, 0x96, 0x0d, 0x73, 0xd7, 0x19, 0x01];
+
+/** Un entier en LEB128, l'ecriture des nombres d'un fichier `.ots`. */
+function leb128(n) {
+	const octets = [];
+	for (let reste = n; ; reste = Math.floor(reste / 128)) {
+		if (reste < 128) return [...octets, reste];
+		octets.push((reste % 128) | 0x80);
+	}
+}
+
+/** Vrai quand la preuve `.ots` nomme ce bloc dans une de ses attestations Bitcoin. */
+function nommeLeBloc(ots, bloc) {
+	const charge = leb128(bloc);
+	const cherche = [...MARQUE_BITCOIN, charge.length, ...charge];
+	return ots.some((_, i) => cherche.every((o, k) => ots[i + k] === o));
+}
+
 /**
  * La preuve OpenTimestamps jointe : relue ici, elle engage bien la racine du
- * tour. Le bloc reste DECLARE : seul un explorateur Bitcoin (ou `ots verify`
+ * tour et nomme le bloc annonce. Seul un explorateur Bitcoin (ou `ots verify`
  * sur le fichier) dit que ce bloc porte cette preuve.
  */
 async function bitcoinRelu(c) {
@@ -147,8 +191,13 @@ async function bitcoinRelu(c) {
 	const ots = depuisBase64(c.bitcoin.ots) ?? new Uint8Array();
 	const attendu = await sha256(`${c.tour.racine}\n`);
 	const condensat = [...ots.subarray(MARQUE_OTS.length, MARQUE_OTS.length + 32)].map((o) => o.toString(16).padStart(2, '0')).join('');
-	const ok = MARQUE_OTS.every((o, i) => ots[i] === o) && condensat === attendu;
-	return { ok, etat: c.bitcoin.etat === 'bitcoin' ? 'bitcoin' : null, bloc: Number.isInteger(c.bitcoin.bloc) ? c.bitcoin.bloc : null, raisons: ok ? [] : ["la preuve OpenTimestamps ne porte pas sur la racine du tour"] };
+	const surLaRacine = MARQUE_OTS.every((o, i) => ots[i] === o) && condensat === attendu;
+	const bloc = Number.isSafeInteger(c.bitcoin.bloc) && c.bitcoin.bloc >= 0 ? c.bitcoin.bloc : null;
+	const raisons = [
+		...(surLaRacine ? [] : ['la preuve OpenTimestamps ne porte pas sur la racine du tour']),
+		...(bloc === null || nommeLeBloc(ots, bloc) ? [] : [`la preuve OpenTimestamps ne nomme pas le bloc ${bloc}`])
+	];
+	return { ok: raisons.length === 0, etat: c.bitcoin.etat === 'bitcoin' ? 'bitcoin' : null, bloc, raisons };
 }
 
 async function constatRelu(c, empreinte) {
