@@ -79,6 +79,17 @@ function v6Interdite(g) {
 	return false;
 }
 
+/**
+ * Le visiteur que designe une adresse IP, pour un plafond : une IPv4 entiere, le
+ * reseau /64 d'une IPv6, dont un seul abonne tient toutes les adresses.
+ */
+export function visiteurDe(ip) {
+	const g = entierV4(ip) === null ? groupesV6(ip) : null;
+	if (g === null) return ip;
+	if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) return `${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`;
+	return `${g.slice(0, 4).map((x) => x.toString(16)).join(':')}::/64`;
+}
+
 /** Vrai si l'adresse IP ne doit jamais etre lue ; une adresse illisible l'est aussi. */
 export function ipInterdite(ip) {
 	if (entierV4(ip) !== null) return v4Interdite(ip);
@@ -181,7 +192,7 @@ const FICHIERS_ANNONCES = new Set(['pdf', 'csv', 'json', 'geojson', 'xml', 'txt'
 const DEFIS = ['/cdn-cgi/challenge-platform/', 'cf-chl-', 'cf_chl_opt', '<title>just a moment...</title>', 'attention required! | cloudflare', 'captcha-delivery.com', 'px-captcha', '_incapsula_resource', 'ddos-guard', 'awswafcaptcha'];
 /** Un captcha ou une connexion dans une page MINCE : une page de contenu peut en porter un en marge. */
 const CAPTCHAS = ['class="g-recaptcha"', 'class="h-captcha"', 'class="cf-turnstile"', 'challenges.cloudflare.com/turnstile'];
-const CHAMP_MOT_DE_PASSE = /<input\b[^>]*\btype\s*=\s*["']?password\b/;
+const TYPE_MOT_DE_PASSE = /\btype\s*=\s*["']?password\b/;
 
 export const MOTIFS_DU_CONTENU = {
 	vide: `document de moins de ${OCTETS_MIN} octets`,
@@ -206,16 +217,28 @@ export function extensionDe(url) {
 }
 
 function sansBlocs(html, balise) {
-	let reste = html;
-	for (let i = reste.indexOf(`<${balise}`); i !== -1; i = reste.indexOf(`<${balise}`, i)) {
-		const fin = reste.indexOf(`</${balise}>`, i);
-		reste = reste.slice(0, i) + (fin === -1 ? '' : reste.slice(fin + balise.length + 3));
+	const gardes = [];
+	let i = 0;
+	for (;;) {
+		const debut = html.indexOf(`<${balise}`, i);
+		if (debut === -1) return gardes.join('') + html.slice(i);
+		gardes.push(html.slice(i, debut));
+		const fin = html.indexOf(`</${balise}>`, debut);
+		if (fin === -1) return gardes.join('');
+		i = fin + balise.length + 3;
 	}
-	return reste;
 }
 
+/** Les balises remplacees par une espace ; rien n'en est une apres la derniere `>`. */
+export function sansBalises(html) {
+	const fin = html.lastIndexOf('>') + 1;
+	return html.slice(0, fin).replace(/<[^>]*>/g, ' ') + html.slice(fin);
+}
+
+const demandeUnMotDePasse = (page) => (page.match(/<input\b[^>]*/g) ?? []).some((champ) => TYPE_MOT_DE_PASSE.test(champ));
+
 /** Le texte lisible d'une page, sans scripts, styles ni balises. */
-export const texteDeLaPage = (html) => sansBlocs(sansBlocs(html, 'script'), 'style').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+export const texteDeLaPage = (html) => sansBalises(sansBlocs(sansBlocs(html, 'script'), 'style')).replace(/\s+/g, ' ').trim();
 
 const octetsHtml = (debut) => /^\s*<(?:!doctype html|html|head|body)\b/i.test(debut.slice(0, 1024));
 
@@ -236,6 +259,6 @@ export function contenuAdmis({ annoncees, type, octets }) {
 	if (DEFIS.some((m) => page.includes(m))) return { refus: MOTIFS_DU_CONTENU.defi };
 	if (texteDeLaPage(page).length >= TEXTE_MINCE) return { ok: true };
 	if (CAPTCHAS.some((m) => page.includes(m))) return { refus: MOTIFS_DU_CONTENU.captcha };
-	if (CHAMP_MOT_DE_PASSE.test(page)) return { refus: MOTIFS_DU_CONTENU.connexion };
+	if (demandeUnMotDePasse(page)) return { refus: MOTIFS_DU_CONTENU.connexion };
 	return { ok: true };
 }

@@ -1,14 +1,10 @@
 // POST /api/flux : suivre un flux RSS ou Atom (D-170) ; rend l'identifiant du flux et son jeton.
+import { lireJson } from '../../src/corps.mjs';
 import { inscrireFlux } from '../../src/suivi.mjs';
 
 export async function onRequestPost({ request, env }) {
-	let corps;
-	try {
-		corps = await request.json();
-	} catch {
-		corps = null;
-	}
-	const r = await inscrireFlux({ db: env.DEPOTS, corps });
+	const corps = await lireJson(request);
+	const r = await inscrireFlux({ db: env.DEPOTS, corps, adresse: request.headers.get('cf-connecting-ip') });
 	return new Response(r.corps, { status: r.statut, headers: r.entetes });
 }
 

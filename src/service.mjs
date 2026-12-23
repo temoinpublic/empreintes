@@ -11,7 +11,7 @@ import { PORTEE_DU_RECU, PREFIXE_CLIENT, cleDuClient, verdictDuRecu } from './cl
 import { PREFIXE_PRODUIT, cleDuProduit } from './produit.mjs';
 import { verifierSignatureDuDeposant } from './origine.mjs';
 import { EcheanceDepassee, sousEcheance } from './echeance.mjs';
-import { AGENT, DELAI_MS, cleDeLecture, contenuAdmis, estUneIp, ipsDoH, lireBorne, resolutionAdmise, sautSuivant, urlAdmise } from './temoin.mjs';
+import { AGENT, DELAI_MS, cleDeLecture, contenuAdmis, estUneIp, ipsDoH, lireBorne, resolutionAdmise, sautSuivant, urlAdmise, visiteurDe } from './temoin.mjs';
 import { METHODE_DU_TEXTE, empreinteDuTexte } from './textepdf.mjs';
 
 /** Le schema de la base `empreintes-depots` ; rejouable. */
@@ -62,11 +62,25 @@ const faire = (db, sql, ...args) => db.prepare(sql).bind(...args).run();
 async function selDuJour(db, jour) {
 	await faire(db, 'DELETE FROM sel WHERE jour < ?', jour);
 	// Le compte des jours passes ne survit qu'en agregat : combien de depots, combien d'adresses distinctes ce jour-la.
-	await faire(db, 'INSERT INTO bilan (jour, depots, deposants) SELECT jour, SUM(n), COUNT(*) FROM compte WHERE jour < ? AND adresse <> ? AND adresse NOT LIKE ? AND adresse NOT LIKE ? GROUP BY jour ON CONFLICT (jour) DO NOTHING', jour, CLE_DE_LA_FLOTTE, `${PREFIXE_CLIENT}%`, `${PREFIXE_PRODUIT}%`);
+	await faire(db, 'INSERT INTO bilan (jour, depots, deposants) SELECT jour, SUM(n), COUNT(*) FROM compte WHERE jour < ? AND adresse <> ? AND adresse NOT LIKE ? AND adresse NOT LIKE ? AND adresse NOT LIKE ? GROUP BY jour ON CONFLICT (jour) DO NOTHING', jour, CLE_DE_LA_FLOTTE, `${PREFIXE_CLIENT}%`, `${PREFIXE_PRODUIT}%`, `${PREFIXE_ESSAI}%`);
 	await faire(db, 'DELETE FROM compte WHERE jour < ?', jour);
 	await faire(db, 'DELETE FROM lecture WHERE jour < ?', jour);
 	await faire(db, 'INSERT INTO sel (jour, valeur) VALUES (?, ?) ON CONFLICT (jour) DO NOTHING', jour, selAleatoire());
 	return (await un(db, 'SELECT valeur FROM sel WHERE jour = ?', jour)).valeur;
+}
+
+/** Le prefixe de la cle de compte d'un essai hors depot, hors du bilan public des deposants. */
+const PREFIXE_ESSAI = 'essai:';
+
+/**
+ * Compte un essai du jour de `usage` pour un visiteur, sous le hache sale de son
+ * adresse comme un depot ; faux quand il en a deja fait `max`.
+ */
+export async function prendreUnEssai(db, { usage, adresse, max, maintenant = new Date() }) {
+	const jour = jourDe(maintenant.toISOString());
+	const cle = `${PREFIXE_ESSAI}${usage}:${await cleDAdresse(visiteurDe(adresse ?? 'inconnue'), await selDuJour(db, jour))}`;
+	const { n } = await un(db, 'INSERT INTO compte (jour, adresse, n) VALUES (?, ?, 1) ON CONFLICT (jour, adresse) DO UPDATE SET n = n + 1 RETURNING n', jour, cle);
+	return n <= max;
 }
 
 /** Les adresses IP d'un hote, en A et AAAA, par un resolveur DoH au format JSON. */
@@ -238,7 +252,7 @@ export async function deposer({ db, corps, adresse, maintenant = new Date(), tem
 	const instant = maintenant.toISOString();
 	const jour = jourDe(instant);
 	const sel = await selDuJour(db, jour);
-	const cle = cleDeCompte({ flotte, client, produit: demande.produit }) ?? (await cleDAdresse(adresse ?? 'inconnue', sel));
+	const cle = cleDeCompte({ flotte, client, produit: demande.produit }) ?? (await cleDAdresse(visiteurDe(adresse ?? 'inconnue'), sel));
 	// Les versions des flux suivis (D-170) ont leurs propres plafonds, hors de celui des depots exterieurs.
 	// Les actes de la glane (D-178) et les recus des produits (D-167) aussi.
 	const duJour =
@@ -468,8 +482,8 @@ export function lecturePublique(valeur) {
  */
 export async function bilanPublic({ db }) {
 	const { results } = await db
-		.prepare('SELECT jour, depots, deposants FROM bilan UNION ALL SELECT jour, SUM(n) AS depots, COUNT(*) AS deposants FROM compte WHERE adresse <> ? AND adresse NOT LIKE ? AND adresse NOT LIKE ? GROUP BY jour ORDER BY jour')
-		.bind(CLE_DE_LA_FLOTTE, `${PREFIXE_CLIENT}%`, `${PREFIXE_PRODUIT}%`)
+		.prepare('SELECT jour, depots, deposants FROM bilan UNION ALL SELECT jour, SUM(n) AS depots, COUNT(*) AS deposants FROM compte WHERE adresse <> ? AND adresse NOT LIKE ? AND adresse NOT LIKE ? AND adresse NOT LIKE ? GROUP BY jour ORDER BY jour')
+		.bind(CLE_DE_LA_FLOTTE, `${PREFIXE_CLIENT}%`, `${PREFIXE_PRODUIT}%`, `${PREFIXE_ESSAI}%`)
 		.all();
 	const jours = results.map((r) => ({ jour: r.jour, depots: Number(r.depots), deposants: Number(r.deposants) }));
 	return { jours, deposantsAuMoins: Math.max(0, ...jours.map((j) => j.deposants)), recusDesProduits: await recusDesProduits({ db }) };

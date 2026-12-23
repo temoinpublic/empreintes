@@ -88,13 +88,12 @@ function fermante(xml, nom, depuis) {
 	const marque = `</${nom}>`;
 	let i = depuis;
 	for (;;) {
-		const fin = xml.indexOf(marque, i);
-		if (fin < 0) throw new Error(`flux : ${nom} non ferme`);
-		const cdata = xml.indexOf('<![CDATA[', i);
-		const commentaire = xml.indexOf('<!--', i);
-		const saut = [cdata, commentaire].filter((k) => k >= 0 && k < fin).sort((a, b) => a - b)[0];
-		if (saut === undefined) return fin;
-		i = sauter(xml, saut, saut === cdata ? ']]>' : '-->');
+		const j = xml.indexOf('<', i);
+		if (j < 0) throw new Error(`flux : ${nom} non ferme`);
+		if (xml.startsWith(marque, j)) return j;
+		if (xml.startsWith('<![CDATA[', j)) i = sauter(xml, j, ']]>');
+		else if (xml.startsWith('<!--', j)) i = sauter(xml, j, '-->');
+		else i = j + 1;
 	}
 }
 

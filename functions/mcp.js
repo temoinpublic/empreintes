@@ -1,6 +1,7 @@
 // POST /mcp : le serveur MCP, transport HTTP sans etat ni session.
 import { annuaireDesActifs } from '../src/annuaire.mjs';
 import { archivesDeLEmpreinte } from '../src/journal.mjs';
+import { lireJson } from '../src/corps.mjs';
 import { traiterMessage } from '../src/mcp.mjs';
 import { deposer, ligneEtAdresseDuRecu, lignesDeLEmpreinte } from '../src/service.mjs';
 
@@ -8,10 +9,8 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-expose-header
 const JSON_UTF8 = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS };
 
 export async function onRequestPost({ request, env }) {
-	let message;
-	try {
-		message = await request.json();
-	} catch {
+	const message = await lireJson(request);
+	if (message === undefined) {
 		return new Response(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'JSON illisible' } }), { status: 400, headers: JSON_UTF8 });
 	}
 	const db = env.DEPOTS;
