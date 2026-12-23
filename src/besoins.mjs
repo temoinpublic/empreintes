@@ -2,7 +2,9 @@
 // chacune avec le geste de dater sur la page. En francais seulement. Le besoin
 // « date de publication d'un acte de commune » a deja sa page, `/acte`.
 
-/** Chaque besoin : son adresse, son geste (`lien` ou `fichier`), son titre (la recherche telle qu'on la tape), sa phrase, sa description. */
+import { CHEMIN_OFFRE_EDITEURS } from './offre.mjs';
+
+/** Chaque besoin : son adresse, son geste (`lien` ou `fichier`), son titre (la recherche telle qu'on la tape), sa phrase, sa description, et l'offre voisine quand il y en a une. */
 export const BESOINS = [
 	{
 		chemin: '/besoin/prouver-une-page-web',
@@ -10,7 +12,8 @@ export const BESOINS = [
 		nom: 'une page web',
 		titre: 'Prouver qu’une page web existait à une date',
 		chapeau: 'Collez son adresse. Témoin public lit la page, inscrit son empreinte au registre et vous remet un reçu daté.',
-		description: "Prouver gratuitement qu'une page web était en ligne, telle quelle, à une date : son empreinte est inscrite dans un registre public ancré dans Bitcoin."
+		description: "Prouver gratuitement qu'une page web était en ligne, telle quelle, à une date : son empreinte est inscrite dans un registre public ancré dans Bitcoin.",
+		offre: { chemin: CHEMIN_OFFRE_EDITEURS, phrase: 'Vous publiez des articles\u00A0? Chaque version pourra se dater seule' }
 	},
 	{
 		chemin: '/besoin/anteriorite-d-une-creation',

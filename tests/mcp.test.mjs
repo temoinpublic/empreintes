@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { baseDeTest } from './d1.mjs';
-import { OUTILS, VERSIONS_MCP, traiterMessage } from '../src/mcp.mjs';
+import { OUTILS, SERVEUR, VERSIONS_MCP, traiterMessage } from '../src/mcp.mjs';
 import { onRequestDelete, onRequestGet, onRequestOptions, onRequestPost } from '../functions/mcp.js';
 
 const H = 'a'.repeat(64);
@@ -86,4 +87,15 @@ test('la Function : 202 sur une notification, 400 sur du JSON illisible, 405 hor
 	const options = onRequestOptions();
 	assert.equal(options.status, 204);
 	assert.match(options.headers.get('access-control-allow-headers'), /mcp-protocol-version/);
+});
+
+test('server.json porte la version servie et des icones que le site sert', () => {
+	const { version, icons } = JSON.parse(readFileSync(new URL('../server.json', import.meta.url), 'utf8'));
+	assert.equal(version, SERVEUR.version);
+	assert.ok(icons.length > 0);
+	for (const { src } of icons) {
+		const { origin, pathname } = new URL(src);
+		assert.equal(origin, 'https://temoinpublic.fr');
+		assert.ok(readFileSync(new URL(`../public${pathname}`, import.meta.url)).length > 0, src);
+	}
 });

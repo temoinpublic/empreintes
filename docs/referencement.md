@@ -32,6 +32,7 @@ Le pari ne change pas ; ceci est sa mesure a mi-course.
 - Mesure de depart : 0 impression et 0 clic sur tout le domaine (Search Console, 11 au 13/10/2026, releve du 16/10) ; `/health` `attente` a 0 pour chaque offre au 16/10.
 - Critere de jugement, chiffre et date : au 2026-12-15, au moins deux des six pages ont des impressions dans Search Console, et au moins une adresse attend sur une liste (`/health`). Sinon : la phrase de l'accueil cede la place a un lien depuis la page du geste voisin (`/besoin/prouver-une-page-web` vers `/date-de-publication`, `/acte` vers `/publicite-des-actes`).
 - Comment il se leve (le fichier) : `OFFRES_DE_L_ACCUEIL` dans `src/offre.mjs` (vide, la phrase disparait de l'accueil) ; les pages restent au plan.
+- **Verdict 2026-12-23 : perdu.** Search Console, 15/10 au 20/12 : `/marches-publics` 1 impression, les deux autres pages de l'offre D-200 0 ; le critere en voulait au moins deux avec des impressions. `/health` `attente` : 0 adresse sur chaque offre, le critere en voulait une. `OFFRES_DE_L_ACCUEIL` est vide ; `/besoin/prouver-une-page-web` lie `/date-de-publication`, `/acte` lie `/publicite-des-actes`. Les pages restent au plan.
 
 | Famille | Changement | Mis en ligne | Jugement | Mesure |
 | --- | --- | --- | --- | --- |

@@ -38,7 +38,7 @@ export const OUTILS = [
 	}
 ];
 
-const SERVEUR = { name: 'temoinpublic', title: 'Témoin public', version: '1.0.0', websiteUrl: ADRESSE };
+export const SERVEUR = { name: 'temoinpublic', title: 'Témoin public', version: '1.0.2', websiteUrl: ADRESSE };
 const CONSIGNES =
 	'Témoin public prouve qu’un document existait à une date, sans modification. Pour prouver ce qu’une page web disait aujourd’hui : dater_url. Donnez toujours à l’utilisateur l’adresse du reçu et le reçu complet : c’est sa preuve. Vérification humaine : https://temoinpublic.fr/verifier';
 
