@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { DEPOTS, FICHIER_PUBLIE, ID_DE_TOUR, PREUVE_PUBLIEE, creerLIndex, partsDesDepots, resumeDe } from '../src/journal.mjs';
 import { lecteurDeReleves } from '../src/chaine.mjs';
+import { dossierDuJournal } from '../src/disque.mjs';
 import { INDEX_MEMENTO, SOURCES_TEMOIN, creerLesVersions } from '../src/memento.mjs';
 import { BESOINS } from '../src/besoins.mjs';
 import { entreesDe, sitesDe } from '../src/disparus.mjs';
@@ -50,27 +51,28 @@ const ecrire = (relatif, brut) => {
 	fs.writeFileSync(f, contenu);
 };
 
-const fichiers = fs.readdirSync(DONNEES).filter((f) => FICHIER_PUBLIE.test(f));
+const journal = dossierDuJournal(DONNEES);
+const fichiers = journal.noms.filter((f) => FICHIER_PUBLIE.test(f));
 // Un tour est publie plein (`<id>.json`) ou en delta (`<id>.delta.json`, D-158) ; la surface le sert tel quel et le lit plein.
 const fichierDuTour = (f) => /^\d{8}T\d{6}Z(\.delta)?\.json$/.exec(f)?.[0];
 const ids = [...new Set(fichiers.filter(fichierDuTour).map((f) => f.slice(0, 16)).filter((id) => ID_DE_TOUR.test(id)))].sort();
 const ancrages = fs.existsSync(path.join(DONNEES, 'ancrages.json')) ? lireJson(path.join(DONNEES, 'ancrages.json')) : { tours: {} };
 const fichierPublie = (id) => (fichiers.includes(`${id}.json`) ? `${id}.json` : `${id}.delta.json`);
 // Un tour a la fois, et seule la derniere base gardee : tenir tous les releves pleins ensemble faisait croitre la memoire avec le journal.
-const lireReleve = lecteurDeReleves((nom) => (fichiers.includes(nom) ? lireJson(path.join(DONNEES, nom)) : null), null, { bases: 1 });
+const lireReleve = lecteurDeReleves((nom) => (fichiers.includes(nom) ? journal.lireJson(nom) : null), null, { bases: 1 });
 const tours = [];
 const indexEnCours = creerLIndex();
 // Les versions des sources temoin (Memento, D-205), depuis la liste que l'entrepot publie avec le journal.
 const versionsTemoin = creerLesVersions(fs.existsSync(path.join(DONNEES, SOURCES_TEMOIN)) ? lireJson(path.join(DONNEES, SOURCES_TEMOIN)) : []);
 for (const id of ids) {
 	const r = await lireReleve(id);
-	tours.push(resumeDe(r, ancrages.tours?.[id], fichiers, fs.statSync(path.join(DONNEES, fichierPublie(id))).size, fichiers.includes(`${id}.json`) ? null : lireJson(path.join(DONNEES, `${id}.delta.json`)).base));
+	tours.push(resumeDe(r, ancrages.tours?.[id], fichiers, journal.taille(fichierPublie(id)), fichiers.includes(`${id}.json`) ? null : journal.lireJson(`${id}.delta.json`).base, journal.parts(fichierPublie(id))));
 	indexEnCours.ajouter(r);
 	versionsTemoin.ajouter(r, fichierPublie(id));
 }
 
 fs.rmSync(DIST, { recursive: true, force: true });
-for (const f of fichiers) ecrire(path.join('empreintes', f), fs.readFileSync(path.join(DONNEES, f)));
+for (const f of fichiers) ecrire(path.join('empreintes', f), journal.lire(f));
 const partsDepots = partsDesDepots(fs.readdirSync(DONNEES));
 if (partsDepots.length) ecrire(path.join('empreintes', DEPOTS), Buffer.concat(partsDepots.map((f) => fs.readFileSync(path.join(DONNEES, f)))));
 const index = indexEnCours.parts();

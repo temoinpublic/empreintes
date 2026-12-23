@@ -70,6 +70,11 @@ Surface publique et miroir du journal des empreintes de l'entrepot (D-158).
   recu) passe par le lecteur, jamais par `<id>.json` en dur ; `tours.json` porte
   `base` par tour (null pour un releve plein) et la sonde mesure la limite de
   100 Mio de GitHub sur le dernier releve PLEIN.
+- Un releve plein peut arriver en parts : ses octets coupes n'importe ou, en
+  `<id>-0001.json`, `<id>-0002.json`, ... `dossierDuJournal` (`src/disque.mjs`)
+  les recolle ; le site sert `<id>.json` entier, a la meme adresse, et
+  `tours.json` porte `parts`. Le meme releve entier ET en parts arrete la
+  construction, une part manquante aussi.
 - Une page affiche, elle n'explique pas ; deux-points soudes (` `),
   tenu par `tests/pages.test.mjs`.
 - Sonde : `/health` (Pages Function), 200 toujours, `alerte` sur l'age du

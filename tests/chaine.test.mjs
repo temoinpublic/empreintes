@@ -1,24 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import fs from 'node:fs';
 import path from 'node:path';
 import { RACINE_NULLE, arbre, cheminDAudit, chainer, empreinteDeFeuille, estUnDelta, lecteurDeReleves, lieJusquA, placeDuFichier, racineDepuisChemin, reconstruireReleve, verifierChaine, verifierChaineLegere, verifierLiens, verifierReleve } from '../src/chaine.mjs';
+import { dossierDuJournal } from '../src/disque.mjs';
 
 const DONNEES = path.resolve(import.meta.dirname, '..', 'donnees', 'empreintes');
 // Chaque tour publie, plein ou en delta : un releve plein suit le dernier delta de la veille, pas le plein d'avant.
-const ids = [...new Set(fs.readdirSync(DONNEES).flatMap((f) => /^(\d{8}T\d{6}Z)(?:\.delta)?\.json$/.exec(f)?.[1] ?? []))].sort();
+const journal = dossierDuJournal(DONNEES);
+const ids = [...new Set(journal.noms.flatMap((f) => /^(\d{8}T\d{6}Z)(?:\.delta)?\.json$/.exec(f)?.[1] ?? []))].sort();
 // Le plein recalcul ne porte que sur les derniers tours : chaque tour y passe le jour ou il arrive,
 // et toute la chaine garde ses liens. Recalculer tout le journal a chaque push depassait la CI.
 const FENETRE = 3;
 const recents = ids.slice(-FENETRE);
 const avantLaFenetre = ids.at(-FENETRE - 1) ?? null;
-const fichier = (nom) => JSON.parse(fs.readFileSync(path.join(DONNEES, nom), 'utf8'));
+const fichier = journal.lireJson;
 // Un releve plein pese des Mo : le cache n'en garde que les derniers lus.
 const memoire = new Map();
 const GARDES = 4;
 const lirePublie = (id) => {
-	if (fs.existsSync(path.join(DONNEES, `${id}.json`))) return fichier(`${id}.json`);
+	if (journal.noms.includes(`${id}.json`)) return fichier(`${id}.json`);
 	const delta = fichier(`${id}.delta.json`);
 	return reconstruireReleve(lire(delta.base), delta);
 };
@@ -34,7 +35,7 @@ const lire = (id) => {
 const resumes = new Map();
 const resume = (id) => {
 	if (!resumes.has(id)) {
-		const r = fichier(fs.existsSync(path.join(DONNEES, `${id}.json`)) ? `${id}.json` : `${id}.delta.json`);
+		const r = fichier(journal.noms.includes(`${id}.json`) ? `${id}.json` : `${id}.delta.json`);
 		resumes.set(id, { id: r.id, precedente: r.precedente, arbre: r.arbre, racine: r.racine });
 	}
 	return { ...resumes.get(id) };
@@ -60,7 +61,7 @@ test('le journal publie tient ses liens de bout en bout et recalcule ses dernier
 	const v = await verifierChaine(recents, lire, { depuis: depuis() });
 	assert.deepEqual(v.raisons, []);
 	assert.equal(v.tours, recents.length);
-	for (const id of ids) assert.equal(fs.readFileSync(path.join(DONNEES, `${id}.racine`), 'utf8').trim(), resume(id).racine);
+	for (const id of ids) assert.equal(journal.lire(`${id}.racine`).toString('utf8').trim(), resume(id).racine);
 	assert.equal(v.derniere, resume(ids.at(-1)).racine);
 });
 
