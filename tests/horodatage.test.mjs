@@ -13,7 +13,7 @@ const horodates = fs
 	.map((f) => f.slice(0, -'.racine.tsr'.length))
 	.sort();
 const tsrDe = (id) => new Uint8Array(fs.readFileSync(path.join(DONNEES, `${id}.racine.tsr`)));
-const racineDe = (id) => JSON.parse(fs.readFileSync(path.join(DONNEES, `${id}.json`), 'utf8')).racine;
+const racineDe = (id) => fs.readFileSync(path.join(DONNEES, `${id}.racine`), 'utf8').trim();
 const [id] = horodates;
 
 /** Une copie de `octets` ou la premiere suite `avant` devient `apres`. */

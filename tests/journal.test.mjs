@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FICHIER_PUBLIE, avecLaBase, LIMITE_FICHIER_GITHUB, PREUVE_PUBLIEE, SEUIL_RELEVE_ATTENTION, SEUIL_RELEVE_ROUGE, constatDeTaille, indexDesEmpreintes, instantDe, partsDesDepots, resumeDe, verdict } from '../src/journal.mjs';
+import { FICHIER_PUBLIE, avecLaBase, LIMITE_FICHIER_GITHUB, PREUVE_PUBLIEE, SEUIL_RELEVE_ATTENTION, SEUIL_RELEVE_ROUGE, constatDeTaille, indexDesEmpreintes, instantDe, partsDesDepots, partsDuReleve, resumeDe, verdict } from '../src/journal.mjs';
 
 const r1 = { id: '20261011T041935Z', precedente: '0', arbre: 'a', racine: 'r1', feuilles: [{ cle: 'src/x', sha256: 'aa11', jour: '2026-10-10' }, { cle: 'manifeste:2026-10-11', sha256: 'bb22', jour: '2026-10-11' }] };
 const r2 = { id: '20261012T101314Z', precedente: 'r1', arbre: 'b', racine: 'r2', feuilles: [{ cle: 'src/x', sha256: 'aa11', jour: '2026-10-10' }, { cle: 'src/y', sha256: 'aa11', jour: '2026-10-12' }, { cle: 'liste:z', sha256: 'cc33', jour: '2026-10-12' }] };
@@ -22,6 +22,15 @@ test('les parts des depots se recollent dans l ordre, et une part manquante leve
 	assert.deepEqual(partsDesDepots(['depots.jsonl', 'depots-1.jsonl']), []);
 	assert.throws(() => partsDesDepots(['depots-0001.jsonl', 'depots-0003.jsonl']), /manquante : depots-0002\.jsonl/);
 	assert.throws(() => partsDesDepots(['depots-0002.jsonl']), /manquante : depots-0001\.jsonl/);
+});
+
+test('les parts d un releve se rangent sous son nom entier, dans l ordre ; un trou ou un double leve', () => {
+	const id = '20261012T101314Z';
+	assert.deepEqual([...partsDuReleve([`${id}-0002.json`, `${id}.delta.json`, `${id}-0001.json`, 'ancrages.json'])], [[`${id}.json`, [`${id}-0001.json`, `${id}-0002.json`]]]);
+	assert.equal(partsDuReleve([`${id}.json`]).size, 0);
+	assert.throws(() => partsDuReleve([`${id}-0001.json`, `${id}-0003.json`]), /manquante : 20261012T101314Z-0002\.json/);
+	assert.throws(() => partsDuReleve([`${id}-0002.json`]), /manquante : 20261012T101314Z-0001\.json/);
+	assert.throws(() => partsDuReleve([`${id}.json`, `${id}-0001.json`]), /entier et en parts/);
 });
 
 test("l'index garde chaque cle d'une empreinte, son jour, son premier et son dernier tour, sans manifestes ni listes", () => {

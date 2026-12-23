@@ -28,6 +28,28 @@ export function partsDesDepots(noms) {
 	return parts;
 }
 
+const PART_DU_RELEVE = /^(\d{8}T\d{6}Z)-(\d{4})\.json$/;
+
+/**
+ * Les releves pleins ranges en parts : `<id>.json` vers ses `<id>-0001.json`, ...
+ * dans l'ordre (D-158, le releve grossit vers la limite de GitHub). Une part qui
+ * manque leve, comme un releve present a la fois entier et en parts.
+ */
+export function partsDuReleve(noms) {
+	const releves = new Map();
+	for (const nom of [...noms].sort()) {
+		const m = PART_DU_RELEVE.exec(nom);
+		if (!m) continue;
+		const entier = `${m[1]}.json`;
+		const parts = releves.get(entier) ?? [];
+		const attendu = `${m[1]}-${String(parts.length + 1).padStart(4, '0')}.json`;
+		if (nom !== attendu) throw new Error(`part du releve manquante : ${attendu}`);
+		releves.set(entier, [...parts, nom]);
+	}
+	for (const entier of releves.keys()) if (noms.includes(entier)) throw new Error(`${entier} : entier et en parts`);
+	return releves;
+}
+
 /** Une preuve d'objet publiee par l'entrepot : `preuves/<sha256>.json`. */
 export const PREUVE_PUBLIEE = /^[0-9a-f]{64}\.json$/;
 
@@ -44,14 +66,16 @@ export function instantDe(id) {
 /**
  * Le resume d'un tour : ce que la page et le verificateur lisent sans ouvrir le
  * releve ; `octets`, la taille du fichier publie ; `base`, le releve plein dont
- * un tour publie en delta se reconstruit (D-158), null pour un releve plein.
+ * un tour publie en delta se reconstruit (D-158), null pour un releve plein ;
+ * `parts`, seulement quand le depot range le releve en plusieurs fichiers.
  */
-export function resumeDe(releve, ancrage, fichiers, octets = null, base = null) {
+export function resumeDe(releve, ancrage, fichiers, octets = null, base = null, parts = 1) {
 	return {
 		id: releve.id,
 		instant: instantDe(releve.id),
 		feuilles: releve.feuilles.length,
 		octets,
+		...(parts > 1 ? { parts } : {}),
 		base,
 		objets: releve.feuilles.filter(estUnObjet).length,
 		precedente: releve.precedente,
@@ -118,9 +142,9 @@ export const SEUIL_RELEVE_ROUGE = (LIMITE_FICHIER_GITHUB * 9) / 10;
 
 const enMio = (octets) => (octets / (1024 * 1024)).toFixed(1).replace('.', ',');
 
-/** Le constat sur la taille d'un releve, et son niveau ; null sous le seuil ou sans taille connue. */
+/** Le constat sur la taille d'un releve, et son niveau ; null sous le seuil, sans taille connue, ou range en parts. */
 export function constatDeTaille(tour) {
-	if (!(tour?.octets > SEUIL_RELEVE_ATTENTION)) return null;
+	if (tour?.parts > 1 || !(tour?.octets > SEUIL_RELEVE_ATTENTION)) return null;
 	const niveau = tour.octets > SEUIL_RELEVE_ROUGE ? 'rouge' : 'attention';
 	return { niveau, constat: `releve ${tour.id} : ${enMio(tour.octets)} Mio, la limite d'un fichier GitHub est ${enMio(LIMITE_FICHIER_GITHUB)} Mio` };
 }
