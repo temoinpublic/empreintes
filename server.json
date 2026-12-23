@@ -1,10 +1,14 @@
 {
- "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+ "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
  "name": "fr.temoinpublic/temoinpublic",
  "title": "Témoin public",
  "description": "Prove a web page or document existed on a date: public SHA-256 registry anchored in Bitcoin. Free.",
  "websiteUrl": "https://temoinpublic.fr",
  "repository": { "url": "https://github.com/temoinpublic/empreintes", "source": "github" },
- "version": "1.0.1",
+ "version": "1.0.2",
+ "icons": [
+  { "src": "https://temoinpublic.fr/icone-180.png", "mimeType": "image/png", "sizes": ["180x180"] },
+  { "src": "https://temoinpublic.fr/icone.svg", "mimeType": "image/svg+xml", "sizes": ["any"] }
+ ],
  "remotes": [{ "type": "streamable-http", "url": "https://temoinpublic.fr/mcp" }]
 }

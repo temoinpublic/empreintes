@@ -330,6 +330,10 @@ ${formulaireDater(e)}
 	});
 }
 
+/** Le lien d'une offre pas encore ouverte, sous le geste voisin (D-200). */
+const ligneDeLOffre = ({ chemin, phrase }) => `<p class="recoit">${phrase}${NBSP}: <a href="${chemin}">être prévenu à l’ouverture</a>.</p>`;
+const OFFRE_DES_COMMUNES = { chemin: CHEMIN_OFFRE_COMMUNES, phrase: 'Vos actes pourront se dater seuls, depuis votre outil de publication' };
+
 /** La page d'un besoin cherche : son titre, une phrase, et le geste de dater sur la page. */
 export function pageBesoin(besoin) {
 	const e = EDITIONS.fr;
@@ -341,7 +345,7 @@ export function pageBesoin(besoin) {
 		corps: `<section class="une une-page"><h1>${besoin.titre}</h1>
 <p class="chapeau">${besoin.chapeau}</p></section>
 ${besoin.geste === 'lien' ? formulaireDuLien(e) : formulaireDater(e, false)}
-<p class="compte">${e.deposer.compte(lien(e, 'preuve'))}</p>`
+<p class="compte">${e.deposer.compte(lien(e, 'preuve'))}</p>${besoin.offre ? `\n${ligneDeLOffre(besoin.offre)}` : ''}`
 	});
 }
 
@@ -393,7 +397,8 @@ export function pageActe() {
 ${accepterConditions(e)}
 </form>
 <div id="resultat" aria-live="polite"></div>
-<p class="compte">Gratuit, sans compte, jusqu’à 20 actes par jour.</p>`
+<p class="compte">Gratuit, sans compte, jusqu’à 20 actes par jour.</p>
+${ligneDeLOffre(OFFRE_DES_COMMUNES)}`
 	});
 }
 
@@ -452,7 +457,7 @@ ${tableau}
 <p class="compte">${serie.depuis ? `Actes datés ici depuis le ${jourFr(serie.depuis)}, lus` : 'Actes lus'} sur le site officiel de la commune. ${lien(EDITIONS.fr, 'preuve')}</p>
 <p class="appel">Cette page est celle de votre commune${NBSP}? Datez vos actes le jour de leur mise en ligne.</p>
 <p><a class="bouton principal" href="${ACTES.acte.chemin}">${ACTES.acte.titre}</a></p>
-<p class="recoit">Vos actes pourront se dater seuls, depuis votre outil de publication${NBSP}: <a href="${CHEMIN_OFFRE_COMMUNES}">être prévenu à l’ouverture</a>.</p>`
+${ligneDeLOffre(OFFRE_DES_COMMUNES)}`
 	});
 }
 

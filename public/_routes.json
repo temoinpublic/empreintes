@@ -4,6 +4,7 @@
 	"exclude": [
 		"/style.css",
 		"/icone.svg",
+		"/icone-180.png",
 		"/deposer.js",
 		"/verifier.js",
 		"/recu.js",

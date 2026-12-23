@@ -31,15 +31,8 @@ export const CHEMINS_DES_OFFRES = { 'marches-publics': CHEMIN_OFFRE_MARCHES, com
 /** Ce que le registre tenait au jour de la page (accueil de temoinpublic.fr, 16/10/2026). */
 export const COUVERTURE_DU_REGISTRE = { au: '2026-10-16', dates: 5999, depuis: '2026-10-11' };
 
-/** Les offres liees de l'accueil, dans l'ordre de la phrase : la page et son milieu (D-200, D-195). */
-export const OFFRES_DE_L_ACCUEIL = [
-	{ chemin: CHEMIN_OFFRE_MARCHES, nom: 'les marchés publics' },
-	{ chemin: CHEMIN_OFFRE_COMMUNES, nom: 'les communes' },
-	{ chemin: CHEMIN_OFFRE_EDITEURS, nom: 'les éditeurs' },
-	{ chemin: CHEMIN_OFFRE_ASSUREURS, nom: 'les assureurs' },
-	{ chemin: CHEMIN_OFFRE_NOTAIRES, nom: 'les notaires' },
-	{ chemin: CHEMIN_OFFRE_DRH, nom: 'les services du personnel' }
-];
+/** Les offres liees de l'accueil (D-200, D-195). Vide depuis le 2026-12-23 : pari perdu, `docs/referencement.md`. */
+export const OFFRES_DE_L_ACCUEIL = [];
 
 /** Les registres financiers des sources temoin de l'entrepot (`sources-temoin.json`, 28/10/2026), par autorite. */
 export const REGISTRES_DE_CONFORMITE = [

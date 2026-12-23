@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { baseDeTest } from './d1.mjs';
 import { OFFRES, PLAFOND_DU_JOUR, PROFILS_DES_OFFRES, comptesDAttente, inscrire, lireInscription, offreConnue } from '../src/attente.mjs';
 import { CHEMIN_OFFRE_CONFORMITE, CHEMIN_OFFRE_DRH, CHEMIN_OFFRE_NOTAIRES, CHEMIN_OFFRE_ASSUREURS, CHEMIN_OFFRE_COMMUNES, CHEMIN_OFFRE_EDITEURS, CHEMIN_OFFRE_MARCHES, CHEMINS_DES_OFFRES, COUVERTURE, COUVERTURE_COMMUNES, COUVERTURE_DU_REGISTRE, ECHANTILLON, EXEMPLE_D_ACTE, EXEMPLE_DE_REGISTRE, OFFRES_DE_L_ACCUEIL, PIECE_MICA, REGISTRES_DE_CONFORMITE, lienDeLAvis } from '../src/offre.mjs';
-import { ISSUES_DE_L_ATTENTE, pageAccueil, pageAttente, pageOffreAssureurs, pageOffreNotaires, pageOffreDrh, pageOffreConformite, pageOffreCommunes, pageOffreEditeurs, pageOffreMarches } from '../src/pages.mjs';
+import { ISSUES_DE_L_ATTENTE, pageAccueil, pageActe, pageAttente, pageBesoin, pageOffreAssureurs, pageOffreNotaires, pageOffreDrh, pageOffreConformite, pageOffreCommunes, pageOffreEditeurs, pageOffreMarches } from '../src/pages.mjs';
+import { BESOINS } from '../src/besoins.mjs';
 import { decider } from '../src/hote.mjs';
 import { onRequestPost } from '../functions/api/attente.js';
 import { onRequestGet as sonde } from '../functions/health.js';
@@ -197,15 +198,17 @@ test("la page de l'offre des editeurs ne dit aucun prix, porte le formulaire et 
 	assert.deepEqual(await comptesDAttente(db), { 'marches-publics': 0, communes: 0, editeurs: 1, assureurs: 0, notaires: 0, drh: 0, conformite: 0 });
 });
 
-test("l'accueil francais lie chaque offre, l'accueil allemand aucune", () => {
-	const accueil = pageAccueil([]);
-	assert.ok(accueil.includes('<p class="suite">Des offres ouvriront bientôt, pour <a href="/marches-publics">les marchés publics</a>, <a href="/publicite-des-actes">les communes</a>, <a href="/date-de-publication">les éditeurs</a>, <a href="/dossier-de-sinistre">les assureurs</a>, <a href="/versions-d-un-acte">les notaires</a> et <a href="/documents-du-personnel">les services du personnel</a>.</p>'));
-	assert.deepEqual(
-		OFFRES_DE_L_ACCUEIL.map((o) => o.chemin),
-		Object.values(CHEMINS_DES_OFFRES).filter((c) => c !== CHEMIN_OFFRE_CONFORMITE),
-		'la conformite vit sur changedon (D-434)'
-	);
-	for (const { chemin } of OFFRES_DE_L_ACCUEIL) assert.ok(!pageAccueil([], 'de').includes(`href="${chemin}"`), chemin);
+test("l'accueil ne lie plus aucune offre ; la page du geste voisin lie la sienne", () => {
+	assert.deepEqual(OFFRES_DE_L_ACCUEIL, []);
+	for (const edition of ['fr', 'de']) {
+		const accueil = pageAccueil([], edition);
+		assert.doesNotMatch(accueil, /Des offres ouvriront/);
+		for (const chemin of Object.values(CHEMINS_DES_OFFRES)) assert.ok(!accueil.includes(`href="${chemin}"`), chemin);
+	}
+	const [pageWeb, ...autres] = BESOINS;
+	assert.ok(pageBesoin(pageWeb).includes(`<a href="${CHEMIN_OFFRE_EDITEURS}">être prévenu à l’ouverture</a>`));
+	for (const b of autres) assert.doesNotMatch(pageBesoin(b), /être prévenu/, b.chemin);
+	assert.ok(pageActe().includes(`<a href="${CHEMIN_OFFRE_COMMUNES}">être prévenu à l’ouverture</a>`));
 });
 
 test("la page de l'offre des assureurs ne dit aucun prix, porte le formulaire et les gestes du jour", async () => {
