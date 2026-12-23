@@ -6,7 +6,7 @@ import { estUnRecu, idDuRecu } from '/depot.mjs';
 import { estUnCertificat, lireCertificat, verifierLeCertificat } from '/serie.mjs';
 import { verifierSignatureDuDeposant } from '/origine.mjs';
 import { SOURCES_NOMMEES, nommer } from '/sources.mjs';
-import { composerDossier, estUnDossier, horodatageQuiCouvre, nomDuDossier, verifierDossier } from '/dossier.mjs';
+import { composerDossier, estUnDossier, horodatageQuiCouvre, lirePiece, nomDuDossier, verifierDossier } from '/dossier.mjs';
 import { T } from '/textes.js';
 
 suivreLeChoix(document);
@@ -208,20 +208,8 @@ async function verifier(empreinte, sortie) {
 	sortie.innerHTML = [...(deposes ?? []).map(depot), ...constats, muets, garder].join('');
 }
 
-/** Le fichier lu comme un objet JSON, s'il en est un ; null pour tout autre document. */
+/** Le fichier lu comme une piece du registre jusqu'a cette taille ; au-dela, c'est un document. */
 const TAILLE_LUE_COMME_PIECE = 64_000_000;
-
-function jsonDans(octets) {
-	// Un recu passe entre deux logiciels peut gagner un blanc en tete : il reste un recu.
-	let debut = 0;
-	while ([0x20, 0x09, 0x0a, 0x0d].includes(octets[debut])) debut++;
-	if (octets[debut] !== 0x7b) return null;
-	try {
-		return JSON.parse(new TextDecoder().decode(octets.subarray(debut)));
-	} catch {
-		return null;
-	}
-}
 
 /** La liste des autorites, ou null : facultative, sa panne (reseau comme HTTP) ne bloque pas la verification. */
 async function autoritesConnues() {
@@ -325,8 +313,12 @@ async function verifierLaSerie(brut, sortie) {
 async function verifierLeFichier(fichier, sortie) {
 	const octets = new Uint8Array(await fichier.arrayBuffer());
 	// Un recu signe porte le JWS de son deposant, 32 768 caracteres au plus ; un certificat de serie, deux mois de recus ;
-	// un dossier de preuve n'a pas de borne (une vingtaine de Ko par constat). jsonDans ne lit qu'un objet JSON.
-	const r = fichier.size < TAILLE_LUE_COMME_PIECE ? jsonDans(octets) : null;
+	// un dossier de preuve n'a pas de borne (une vingtaine de Ko par constat). lirePiece ne lit qu'un objet JSON.
+	const { objet: r, abimee } = fichier.size < TAILLE_LUE_COMME_PIECE ? lirePiece(octets) : {};
+	if (abimee) {
+		sortie.innerHTML = `<article class="ko"><h2>${t.abimee}</h2></article>`;
+		return;
+	}
 	if (estUnCertificat(r)) return verifierLaSerie(r, sortie);
 	if (estUnDossier(r)) return verifierLeDossier(r, sortie);
 	return estUnRecu(r) ? verifierLeRecu(r, sortie) : verifier(await sha256(octets), sortie);
@@ -341,7 +333,8 @@ const lancer = async () => {
 	const fichier = $('fichier').files[0];
 	const saisie = $('empreinte').value.trim().toLowerCase();
 	const sortie = document.createElement('div');
-	$('resultat').innerHTML = '';
+	// Relire la preuve d'un document charge des releves entiers, une dizaine de secondes : la page le dit.
+	$('resultat').innerHTML = `<p role="status">${t.enCours}</p>`;
 	try {
 		if (fichier) await verifierLeFichier(fichier, sortie);
 		else if (/^[0-9a-f]{64}$/.test(saisie)) await verifier(saisie, sortie);

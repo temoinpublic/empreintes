@@ -103,6 +103,8 @@ const TEXTES = {
 		},
 		authentique: { fr: (j) => `Reçu authentique${NBSP}: document daté du ${j}`, de: (j) => `Echter Beleg: Dokument datiert am ${j}` },
 		inconnu: { fr: 'Reçu inconnu', de: 'Unbekannter Beleg' },
+		abimee: { fr: 'Reçu ou dossier de preuve abîmé, illisible', de: 'Beleg oder Beweisdatei beschädigt, nicht lesbar' },
+		enCours: { fr: 'Vérification en cours', de: 'Prüfung läuft' },
 		recalcule: {
 			fr: (n, h) => `Le dernier tour, ${h}, est recalculé depuis ses ${n.toLocaleString('fr-FR').replace(/ /g, NBSP)} empreintes.`,
 			de: (n, h) => `Die letzte Runde, ${h}, ist aus ihren ${n.toLocaleString('de-DE')} Prüfsummen neu berechnet.`

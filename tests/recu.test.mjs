@@ -71,7 +71,6 @@ test('un recu et une empreinte se retrouvent dans la base ; un identifiant illis
 	assert.deepEqual(await lignesDeLEmpreinte({ db, empreinte: h('rien') }), []);
 	assert.equal(await lignesDeLEmpreinte({ db, empreinte: undefined }), null);
 	assert.equal(lecturePublique(null).statut, 404);
-	assert.equal(lecturePublique([]).entetes['cache-control'], 'public, max-age=60');
 });
 
 test('les Functions servent la page du recu, sa ligne et les depots d une empreinte', async () => {
@@ -106,4 +105,10 @@ test('la page du recu affiche la date, la ligne et mene au verificateur sous son
 	assert.match(allemand, new RegExp(`<link rel="alternate" hreflang="fr" href="https://temoinpublic.fr/recu/${ligne.recu}">\\n<link rel="alternate" hreflang="de" href="https://datumszeuge.de/recu/${ligne.recu}">`));
 	assert.match(allemand, /<a class="bouton" href="\/pruefen">Prüfen<\/a>/);
 	assert.match(pageRecu(ligne, { collectivite: '17133', nature: 'deliberation', objet: 'Budget', url: null }, 'de'), /<h2>Online am 12\.10\.2026<\/h2>[\s\S]*<dt>Rechtsakt<\/dt><dd>Beschluss, Budget<\/dd>[\s\S]*<a href="https:\/\/temoinpublic.fr\/collectivite\/17133">17133<\/a>/);
+});
+
+test('une absence ne se garde pas : le document date juste apres se retrouve', () => {
+	assert.equal(lecturePublique([]).entetes['cache-control'], 'no-store');
+	assert.equal(lecturePublique(null).entetes['cache-control'], 'no-store');
+	assert.equal(lecturePublique([{ jour: '2026-12-23' }]).entetes['cache-control'], 'public, max-age=60');
 });

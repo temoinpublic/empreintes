@@ -215,3 +215,17 @@ export function verdict(tours, maintenant = new Date(), copie = null, clesSlh = 
 	}
 	return { alerte, constats };
 }
+
+/**
+ * Les passages d'une empreinte dans les releves du journal, lus dans l'index publie : `lire(chemin)` rend une Response.
+ * Une liste vide dit l'absence ; null, que l'index n'a pas repondu.
+ */
+export async function archivesDeLEmpreinte(empreinte, lire) {
+	try {
+		const r = await lire(`/index/${empreinte.slice(0, 2)}.json`);
+		if (r.status === 404) return [];
+		return r.ok ? ((await r.json())[empreinte] ?? []) : null;
+	} catch {
+		return null;
+	}
+}

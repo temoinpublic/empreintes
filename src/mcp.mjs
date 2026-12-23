@@ -25,7 +25,8 @@ export const OUTILS = [
 	{
 		name: 'chercher_empreinte',
 		title: 'Trouver les dates d’un document',
-		description: 'Rend chaque dépôt de cette empreinte SHA-256 : jour, ligne du registre, adresse du reçu. Aucun dépôt : le document n’a pas été daté par ce service.',
+		description:
+			'Rend chaque date de cette empreinte SHA-256. `depots` : les dépôts, avec leur jour, leur ligne et l’adresse du reçu. `archives` : les documents publics que le registre a lus lui-même, avec leur jour. Les deux listes vides : le document n’a pas été daté par ce service.',
 		inputSchema: { type: 'object', properties: { sha256: SHA256 }, required: ['sha256'], additionalProperties: false },
 		annotations: { readOnlyHint: true }
 	},
@@ -61,7 +62,11 @@ async function appeler(nom, args, service) {
 	if (nom === 'chercher_empreinte') {
 		const lignes = await service.lignesDeLEmpreinte(String(a.sha256 ?? '').toLowerCase());
 		if (lignes === null) return contenu({ erreur: 'sha256 : 64 caractères hexadécimaux' }, true);
-		return contenu({ depots: lignes.map((l) => ({ jour: l.jour, ligne: l.place, adresse: adresseDuRecu(l.recu) })) });
+		const depots = lignes.map((l) => ({ jour: l.jour, ligne: l.place, adresse: adresseDuRecu(l.recu) }));
+		const vus = await service.archivesDeLEmpreinte(String(a.sha256).toLowerCase());
+		// Un index muet n'est pas une absence : sans lui, dire « aucune date » nierait une preuve qui existe.
+		if (vus === null) return contenu({ depots, erreur: 'l’index du registre ne répond pas : une date peut manquer, réessayez' }, depots.length === 0);
+		return contenu({ depots, archives: vus.map((v) => ({ jour: v.jour, premier_tour: v.premier, dernier_tour: v.dernier })), ...(vus.length ? { verifier: `${ADRESSE}/verifier?empreinte=${String(a.sha256).toLowerCase()}` } : {}) });
 	}
 	const ligne = await service.ligneDuRecu(a.id);
 	return ligne ? contenu({ jour: ligne.jour, ligne: ligne.place, sha256: ligne.sha256, adresse: adresseDuRecu(ligne.recu), ...(ligne.acte ? { acte: ligne.acte } : {}) }) : contenu({ erreur: 'reçu inconnu' }, true);
@@ -69,7 +74,7 @@ async function appeler(nom, args, service) {
 
 /**
  * Traite un message JSON-RPC. Rend la reponse, ou null pour une notification.
- * `service` : `deposer(corps)`, `lignesDeLEmpreinte(sha256)`, `ligneDuRecu(id)`.
+ * `service` : `deposer(corps)`, `lignesDeLEmpreinte(sha256)`, `archivesDeLEmpreinte(sha256)`, `ligneDuRecu(id)`.
  */
 export async function traiterMessage(message, service) {
 	if (!message || typeof message !== 'object' || Array.isArray(message) || message.jsonrpc !== '2.0' || typeof message.method !== 'string')

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { FORMAT_DU_DOSSIER, composerDossier, estUnDossier, horodatageQuiCouvre, nomDuDossier, verifierDossier } from '../src/dossier.mjs';
+import { FORMAT_DU_DOSSIER, composerDossier, estUnDossier, horodatageQuiCouvre, lirePiece, nomDuDossier, verifierDossier } from '../src/dossier.mjs';
 import { dossierDe, principal } from '../scripts/verifier.mjs';
 
 const DIST = path.resolve(import.meta.dirname, '..', 'dist');
@@ -209,7 +209,7 @@ test('ce qui n est pas un dossier est refuse ; la composition ecarte une place q
 
 test('la page propose le dossier et le relit sans le site', () => {
 	const source = fs.readFileSync(new URL('../public/verifier.js', import.meta.url), 'utf8');
-	assert.match(source, /import \{ composerDossier, estUnDossier, horodatageQuiCouvre, nomDuDossier, verifierDossier \} from '\/dossier.mjs';/);
+	assert.match(source, /import \{ composerDossier, estUnDossier, horodatageQuiCouvre, lirePiece, nomDuDossier, verifierDossier \} from '\/dossier.mjs';/);
 	assert.match(source, /if \(estUnDossier\(r\)\) return verifierLeDossier\(r, sortie\);/);
 	// La relecture d'un dossier ne lit rien : aucun fetch entre son entree et sa sortie.
 	const relecture = source.slice(source.indexOf('function constatDuDossier'), source.indexOf(" * Seul un 404 dit l'absence"));
@@ -234,7 +234,7 @@ test('la page lit un dossier de plus d un million d octets comme un dossier', ()
 	const source = fs.readFileSync(new URL('../public/verifier.js', import.meta.url), 'utf8');
 	const borne = Number(/const TAILLE_LUE_COMME_PIECE = ([\d_]+);/.exec(source)[1].replaceAll('_', ''));
 	assert.ok(borne >= 50_000_000, `borne ${borne}`);
-	assert.match(source, /fichier\.size < TAILLE_LUE_COMME_PIECE \? jsonDans\(octets\)/);
+	assert.match(source, /fichier\.size < TAILLE_LUE_COMME_PIECE \? lirePiece\(octets\)/);
 });
 
 test('l horodatage qui couvre un tour en ligne : le premier tour horodate, relie par la chaine, avec son autorite (D-323)', async () => {
@@ -271,4 +271,33 @@ test('la page verifie le journal meme quand la recherche des depots ne repond pa
 	assert.match(corps, /sortie\.innerHTML = muets \|\| /);
 	const textes = fs.readFileSync(new URL('../public/textes.js', import.meta.url), 'utf8');
 	assert.ok(textes.includes('La recherche des dépôts ne répond pas'));
+});
+
+test('un bloc Bitcoin que la preuve .ots ne nomme pas rend le dossier non conforme', async () => {
+	const { complet } = await dossiers;
+	assert.equal((await verifierDossier(complet)).constats[0].bitcoin.bloc, COMPLET.bloc);
+	for (const bloc of [1, 127, 128, COMPLET.bloc + 1]) {
+		const forge = copie(complet);
+		forge.constats[0].bitcoin.bloc = bloc;
+		const v = await verifierDossier(forge);
+		assert.equal(v.constats[0].bitcoin.ok, false, String(bloc));
+		assert.ok(v.constats[0].raisons.includes(`la preuve OpenTimestamps ne nomme pas le bloc ${bloc}`));
+	}
+	const sansBloc = copie(complet);
+	sansBloc.constats[0].bitcoin.bloc = null;
+	assert.equal((await verifierDossier(sansBloc)).ok, true, 'un ancrage en attente n annonce aucun bloc');
+});
+
+test('un recu ou un dossier abime se dit abime, pas « jamais date » ; un autre document reste un document', async () => {
+	const lire = (t) => lirePiece(new TextEncoder().encode(t));
+	const { complet } = await dossiers;
+	const recu = JSON.stringify({ version: 1, sha256: 'a'.repeat(64), jour: '2026-12-23', depose: '2026-12-23T16:16:08.278Z', source: 'declare', sel: 'b'.repeat(32) }, null, 1);
+	for (const entier of [recu, JSON.stringify(complet)]) {
+		assert.deepEqual(lire(entier), { objet: JSON.parse(entier) });
+		assert.deepEqual(lire(`\uFEFF\r\n ${entier}`), { objet: JSON.parse(entier) }, 'une marque UTF-8 en tete');
+		assert.deepEqual(lire(entier.slice(0, -20)), { abimee: true });
+	}
+	assert.deepEqual(lire(JSON.stringify({ ...complet, format: 'dossier-de-preuve/9' })), { abimee: true });
+	for (const document of ['Le conseil decide.', '', '{ ceci n est pas du JSON', '%PDF-1.7']) assert.deepEqual(lire(document), {}, document);
+	assert.deepEqual(lire('{"prix": 3}'), { objet: { prix: 3 } });
 });

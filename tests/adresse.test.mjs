@@ -66,7 +66,7 @@ test('la forme canonique sert la preuve, la source et les versions vues a la mem
 	const { db, ids } = await base();
 	const r = await repondre(db, '/actes/17133/2026-10-11/deliberation-abcdef012344');
 	assert.equal(r.statut, 200);
-	assert.equal(r.entetes['cache-control'], 'public, max-age=300');
+	assert.equal(r.entetes['cache-control'], 'private, max-age=300');
 	assert.match(r.corps, /<h1>Délibération, Cravans<\/h1>\n<p class="sous-titre">Budget primitif<\/p>/);
 	assert.match(r.corps, new RegExp(`<code class="racine">${A}</code>`));
 	assert.match(r.corps, new RegExp(`<a href="/recu/${ids.a}">${ids.a.slice(0, 12)}</a>`));
@@ -370,4 +370,14 @@ test('deux depots des memes octets le meme jour ne rendent pas une liste de lien
 	const liste = await repondre(db, '/actes/17133/2026-10-11/abcdef01');
 	assert.equal(liste.statut, 300);
 	assert.match(liste.corps, /<h1>2 actes à cette adresse<\/h1>/);
+});
+
+test('la page et la fiche d une meme adresse ne se gardent que dans le navigateur : Cloudflare ignore `vary: accept`', async () => {
+	const { db } = await base();
+	for (const segments of [['17133', '2026-10-12', 'deliberation-abcdef012366'], ['17133', '2026-10-11', 'abcdef01'], ['17133', '2026-10-11', 'deadbeef00']])
+		for (const json of [true, false]) {
+			const { entetes } = await reponseAdresse({ db, segments, commune, json });
+			assert.match(entetes['cache-control'], /^private, max-age=\d+$/, `${segments} ${json}`);
+			assert.equal(entetes.vary, 'accept');
+		}
 });

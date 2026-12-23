@@ -450,9 +450,13 @@ export async function lignesDeLEmpreinte({ db, empreinte }) {
 	return (await db.prepare(`${COLONNES} WHERE sha256 = ? ORDER BY jour, place`).bind(empreinte).all()).results;
 }
 
-/** La reponse JSON d'une lecture publique : 404 sur l'inconnu, cache court sinon. */
+/**
+ * La reponse JSON d'une lecture publique : 404 sur l'inconnu, cache court sinon. Une absence ne se garde jamais :
+ * « Dater » cherche le document avant de le dater, et le navigateur rendait ce « aucun » a la verification qui suivait.
+ */
 export function lecturePublique(valeur) {
 	if (valeur === null) return refus(404, 'inconnu');
+	if (Array.isArray(valeur) && valeur.length === 0) return reponse(200, valeur, { 'cache-control': 'no-store' });
 	return reponse(200, valeur, { 'cache-control': 'public, max-age=60' });
 }
 

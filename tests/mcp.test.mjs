@@ -99,3 +99,20 @@ test('server.json porte la version servie et des icones que le site sert', () =>
 		assert.ok(readFileSync(new URL(`../public${pathname}`, import.meta.url)).length > 0, src);
 	}
 });
+
+/** Les fichiers publies, en memoire : `index` est la part de l'index que la Function lit. */
+const actifs = (index, statut = 200) => ({ fetch: async (u) => (new URL(u).pathname === '/index/aa.json' ? new Response(JSON.stringify(index), { status: statut }) : new Response('', { status: 404 })) });
+
+test('chercher une empreinte rend aussi les documents que le registre a lus lui-meme', async () => {
+	const vu = { cle: 'source-x', jour: '2026-12-19', premier: '20261219T164342Z', dernier: '20261220T011910Z' };
+	const chercher = async (ASSETS, sha256 = H) => (await mcp({ DEPOTS: baseDeTest(), ASSETS }, outil('chercher_empreinte', { sha256 }))).corps.result;
+	const lu = await chercher(actifs({ [H]: [vu] }), H.toUpperCase());
+	assert.deepEqual(lu.structuredContent, { depots: [], archives: [{ jour: '2026-12-19', premier_tour: vu.premier, dernier_tour: vu.dernier }], verifier: `https://temoinpublic.fr/verifier?empreinte=${H}` });
+	assert.deepEqual((await chercher(actifs({}))).structuredContent, { depots: [], archives: [] });
+	assert.deepEqual((await chercher(actifs({}), 'b'.repeat(64))).structuredContent.archives, [], 'une part absente de l index est une absence');
+	for (const muet of [actifs({}, 503), { fetch: async () => assert.fail('panne') }]) {
+		const r = await chercher(muet);
+		assert.equal(r.isError, true, 'un index muet ne dit pas « aucune date »');
+		assert.match(r.structuredContent.erreur, /réessayez/);
+	}
+});
