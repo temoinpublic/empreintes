@@ -1,5 +1,5 @@
 {
- "dernier": "20261224T184510Z",
+ "dernier": "20261224T204220Z",
  "tours": {
   "20261011T041935Z": {
    "ots": "bitcoin",
@@ -7880,6 +7880,27 @@
     "etat": "signe",
     "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
     "sigT": "2026-12-24T20:24:49Z"
+   },
+   "signatureSlh": {
+    "etat": "signe",
+    "cle": "c1eccce60b9e07019b60e86f8c65836332a302f5140e09df54e7c762bc989f9c",
+    "octets": 7856
+   },
+   "horodatage": {
+    "etat": "deja",
+    "tour": "20261224T041037Z"
+   }
+  },
+  "20261224T204220Z": {
+   "ots": "calendrier",
+   "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
+   "racine": "bbb6f173b9cc538edf2b39dbf911e88d075998d6f96a61587c9bb08745023ed3",
+   "feuilles": 148392,
+   "maj": "2026-12-24T22:16:48.071Z",
+   "signature": {
+    "etat": "signe",
+    "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
+    "sigT": "2026-12-24T22:16:48Z"
    },
    "signatureSlh": {
     "etat": "signe",
