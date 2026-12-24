@@ -37,6 +37,7 @@ import { DEPARTEMENTS } from '../src/departements.mjs';
 import { EcheanceDepassee, sousEcheance, tantQue } from '../src/echeance.mjs';
 import { ecrireLEtat, lireLEtat } from '../src/etat-glane.mjs';
 import { armerLaGardeDArret } from '../src/garde-arret.mjs';
+import { fileBornee } from '../src/file-bornee.mjs';
 import { Sentinelle, veiller } from '../src/sentinelle.mjs';
 import { AGENT_GLANE, Disjoncteur, aRelire, relireSansPasserSonTour, acteDuLien, communesDuReleve, coucheTexte, communesServies, documentBudgetaireDe, enLargeurDAbord, identiteDuPdf, estUnePasserelle, issueDeRelecture, liensDe, lotsDuPassage, pagesBudget, pagesCandidates, pdfsDe, refusDeDepot, reglesRobots, robotsPermet, statutLu, telechargementsDe } from '../src/glane.mjs';
 
@@ -88,6 +89,8 @@ const ESSAIS_MAX = 3;
 const DOC_OCTETS_MAX = 15e6;
 const BUDGETS_PAR_COMMUNE = 15;
 const LECTURES_DE_DOCUMENTS = 4;
+// Les connexions que Caddy ouvre pour la flotte (vps5, empreintes.caddy).
+const APPELS_AU_SERVICE = 8;
 const jour = new Date().toISOString().slice(0, 10);
 fs.mkdirSync(options.etat, { recursive: true });
 const fichierEtat = path.join(options.etat, 'glane.json');
@@ -192,21 +195,9 @@ async function page(url, lus = []) {
 }
 
 // Un document budgetaire se lit une fois, borne en octets, quatre a la fois au plus pour toute la glane.
-let lecturesEnCours = 0;
-const enAttente = [];
-async function aSonTour(travail) {
-	if (lecturesEnCours >= LECTURES_DE_DOCUMENTS) {
-		noter('file des documents');
-		await new Promise((r) => enAttente.push(r));
-	}
-	lecturesEnCours++;
-	try {
-		return await travail();
-	} finally {
-		lecturesEnCours--;
-		enAttente.shift()?.();
-	}
-}
+const aSonTour = fileBornee(LECTURES_DE_DOCUMENTS, () => noter('file des documents'));
+// Au-dela, un depot lent (30 s sur le site d'une mairie) attend chez Caddy au lieu d'attendre ici.
+const auService = fileBornee(APPELS_AU_SERVICE, () => noter('file du service'));
 
 async function lireDocument(url) {
 	const hote = new URL(url).hostname;
@@ -289,17 +280,17 @@ async function deposer(code, acte) {
 	if (options.sec || plafondAtteint || !disjoncteur.pourrait()) return 'a-deposer';
 	if (!(await permis(acte.url))) return 'robots';
 	await tourDe(new URL(acte.url).hostname);
-	// L'essai se prend ici, apres les attentes : une URL interdite ne le gaspille pas, un appel engage avant l'ouverture ne part pas.
-	if (!disjoncteur.permet()) return 'a-deposer';
+	// L'essai se prend une fois la place obtenue, apres les attentes : une URL interdite ne le gaspille pas, un appel engage avant l'ouverture ne part pas.
 	let r;
 	try {
-		r = await poster('/api/depots', { type: 'acte', url: acte.url, collectivite: code, nature: acte.nature, libelle: acte.libelle });
+		r = await auService(() => disjoncteur.permet() && poster('/api/depots', { type: 'acte', url: acte.url, collectivite: code, nature: acte.nature, libelle: acte.libelle }));
 	} catch (e) {
 		// Sans reponse, rien ne s'ecrit : le meme acte se redemande au passage suivant (200 s'il a ete date entre-temps).
 		const issue = e instanceof EcheanceDepassee ? 'echeance' : 'reseau';
 		disjoncteur.noter(issue);
 		return issue;
 	}
+	if (!r) return 'a-deposer';
 	disjoncteur.noter(r.status);
 	const corps = r.corps;
 	if (r.status === 401) throw new Error('jeton refuse');
@@ -338,7 +329,7 @@ async function noterLePassage(code, site, pdfs, lus) {
 	try {
 		let statut = 200;
 		for (const lot of lotsDuPassage(vus, absents)) {
-			const r = await poster('/api/passages', lot);
+			const r = await auService(() => poster('/api/passages', lot));
 			if (r.status !== 200) statut = r.status;
 		}
 		return `passage-${statut}`;
@@ -434,14 +425,14 @@ async function relire(url, e) {
 	if (!disjoncteur.pourrait()) return 'a-relire';
 	if (!(await permis(url))) return 'robots';
 	await tourDe(hote);
-	if (!disjoncteur.permet()) return 'a-relire';
 	let r;
 	try {
-		r = await poster('/api/depots', { type: 'acte', url, collectivite: e.code, nature: e.nature, ...(e.libelle ? { libelle: e.libelle } : {}) });
+		r = await auService(() => disjoncteur.permet() && poster('/api/depots', { type: 'acte', url, collectivite: e.code, nature: e.nature, ...(e.libelle ? { libelle: e.libelle } : {}) }));
 	} catch (err) {
 		disjoncteur.noter(err instanceof EcheanceDepassee ? 'echeance' : 'reseau');
 		return 'reseau';
 	}
+	if (!r) return 'a-relire';
 	disjoncteur.noter(r.status);
 	const corps = r.corps;
 	if (r.status === 401) throw new Error('jeton refuse');
