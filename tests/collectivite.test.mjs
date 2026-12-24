@@ -318,3 +318,27 @@ test('une commune entre a l index avec vingt actes dates sur deux jours', () => 
 	assert.equal(communeAIndexer({ actes: 500, premier: '2026-10-11', jour: '2026-10-11' }), false);
 	assert.equal(communeAIndexer({ actes: 500, premier: null, jour: null }), false);
 });
+
+import { COMMUNES_MS, communesEnMemoire } from '../src/collectivite.mjs';
+
+test('le decompte des communes se calcule une fois pour les appels simultanes et se garde 5 min (panne du 2026-12-20)', async () => {
+	let lectures = 0;
+	const db = await baseAvecDeuxDepartements();
+	const compter = (code) => { lectures += 1; return commune(code); };
+	const [a, b] = await Promise.all([communesEnMemoire({ db, commune: compter, maintenant: 0 }), communesEnMemoire({ db, commune: compter, maintenant: 0 })]);
+	const apres = lectures;
+	assert.equal(a, b);
+	assert.equal(await communesEnMemoire({ db, commune: compter, maintenant: COMMUNES_MS - 1 }), a);
+	assert.equal(lectures, apres);
+	assert.notEqual(await communesEnMemoire({ db, commune: compter, maintenant: COMMUNES_MS }), a);
+	assert.ok(lectures > apres);
+});
+
+test('un decompte en echec ne se garde pas : le suivant relit la base', async () => {
+	let essais = 0;
+	const db = { prepare: () => { essais += 1; throw new Error('base occupee'); } };
+	await assert.rejects(communesEnMemoire({ db, commune, maintenant: 0 }));
+	await new Promise((r) => setTimeout(r, 0));
+	await assert.rejects(communesEnMemoire({ db, commune, maintenant: 1 }));
+	assert.equal(essais, 2);
+});
