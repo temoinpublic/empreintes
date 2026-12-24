@@ -60,6 +60,23 @@ export async function communesAvecActes({ db, commune }) {
 		.sort((a, b) => a.insee.localeCompare(b.insee));
 }
 
+/** Le decompte des communes reste en memoire 5 min : il relit toute la base (1,5 s de calcul). */
+export const COMMUNES_MS = 5 * 60 * 1000;
+const communesGardees = new WeakMap();
+
+/**
+ * `communesAvecActes`, gardee `COMMUNES_MS` par base, et calculee une seule fois pour les appels
+ * simultanes : dix pages de departement en meme temps bloquaient l'isolat 15 s (panne du 2026-12-20).
+ */
+export function communesEnMemoire({ db, commune, maintenant = Date.now() }) {
+	const garde = communesGardees.get(db);
+	if (garde && maintenant - garde.a < COMMUNES_MS) return garde.promesse;
+	const promesse = communesAvecActes({ db, commune });
+	communesGardees.set(db, { a: maintenant, promesse });
+	promesse.catch(() => communesGardees.get(db)?.promesse === promesse && communesGardees.delete(db));
+	return promesse;
+}
+
 /** Les departements qui portent au moins une commune, `[{ code, nom, communes, actes }]`, dans l'ordre des codes. */
 export function departementsDe(communes) {
 	const parCode = new Map();
@@ -74,7 +91,7 @@ export function departementsDe(communes) {
 
 /** Les comptes publics des communes, `{ communes, actes, departements }` : ce que mesure le critere de D-178. */
 export async function bilanDesCommunes({ db, commune }) {
-	const departements = departementsDe(await communesAvecActes({ db, commune }));
+	const departements = departementsDe(await communesEnMemoire({ db, commune }));
 	return {
 		communes: departements.reduce((n, d) => n + d.communes, 0),
 		actes: departements.reduce((n, d) => n + d.actes, 0),
@@ -84,7 +101,7 @@ export async function bilanDesCommunes({ db, commune }) {
 
 /** La reponse a `/collectivite` : les departements, chacun avec son compte de communes et d'actes. */
 export async function reponseCommunes({ db, commune }) {
-	const departements = departementsDe(await communesAvecActes({ db, commune }));
+	const departements = departementsDe(await communesEnMemoire({ db, commune }));
 	return { statut: 200, corps: pageCommunes({ departements }), entetes: LISTE };
 }
 
@@ -93,7 +110,7 @@ export async function reponseDepartement({ db, code, commune }) {
 	const lu = String(code ?? '').toUpperCase();
 	if (!Object.hasOwn(DEPARTEMENTS, lu)) return introuvable();
 	if (lu !== code) return renvoi(`/collectivite/departement/${lu}`);
-	const communes = (await communesAvecActes({ db, commune })).filter((c) => c.departement === lu);
+	const communes = (await communesEnMemoire({ db, commune })).filter((c) => c.departement === lu);
 	const nommees = await Promise.all(communes.map(async (c) => ({ ...c, nom: (await commune(c.insee))?.nom ?? null })));
 	return { statut: 200, corps: pageDepartement({ code: lu, nom: DEPARTEMENTS[lu], communes: nommees }), entetes: LISTE };
 }
@@ -127,7 +144,7 @@ ${entrees.map(([c, jour]) => `<url><loc>${adresse}${c}</loc>${jour ? `<lastmod>$
 
 /** La reponse a `/sitemap-communes.xml`. */
 export async function reponsePlanDesCommunes({ db, commune }) {
-	return { statut: 200, corps: planDesCommunes(await communesAvecActes({ db, commune })), entetes: XML };
+	return { statut: 200, corps: planDesCommunes(await communesEnMemoire({ db, commune })), entetes: XML };
 }
 
 /**
