@@ -276,7 +276,8 @@ test('la page verifie le journal meme quand la recherche des depots ne repond pa
 test('un bloc Bitcoin que la preuve .ots ne nomme pas rend le dossier non conforme', async () => {
 	const { complet } = await dossiers;
 	assert.equal((await verifierDossier(complet)).constats[0].bitcoin.bloc, COMPLET.bloc);
-	for (const bloc of [1, 127, 128, COMPLET.bloc + 1]) {
+	// Une preuve peut nommer plusieurs blocs voisins, un par calendrier : le bloc absent se prend loin d'eux.
+	for (const bloc of [1, 127, 128, COMPLET.bloc + 1000]) {
 		const forge = copie(complet);
 		forge.constats[0].bitcoin.bloc = bloc;
 		const v = await verifierDossier(forge);
