@@ -29,6 +29,10 @@ Le vérificateur (`src/chaine.mjs`, et `src/horodatage.mjs` pour l'horodatage
 eIDAS) est écrit à part du code qui produit le journal. Il n'a aucune
 dépendance et tourne dans le navigateur comme sous Node.
 
+## Voir aussi
+
+- [ChangedOn](https://github.com/changedon/changedon) : ce qui a changé dans un registre public, et quel jour. Même entrepôt.
+
 ## Licences
 
 - Le code : [AGPL-3.0-or-later](LICENSE), Florian Mousseau.
