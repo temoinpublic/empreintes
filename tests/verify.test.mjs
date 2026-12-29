@@ -113,5 +113,10 @@ test('un tour en delta propose son releve plein et la cle qui signe sa racine, e
 		assert.equal(await r.text(), `fichier /empreintes/${nom}`, nom);
 	}
 	assert.deepEqual(fichiersDeLaPreuve(TOUR), TOUR.fichiers);
+	// La base du jour est elle-meme en delta : sa base suit, jusqu'au releve plein.
+	const parId = new Map([['20261207T041444Z', { id: '20261207T041444Z', base: '20261201T041444Z' }], ['20261201T041444Z', { id: '20261201T041444Z', base: null }]]);
+	assert.deepEqual(fichiersDeLaPreuve({ ...delta, fichiers: ['20261207T101444Z.delta.json'] }, parId), ['20261207T101444Z.delta.json', '20261207T041444Z.delta.json', '20261201T041444Z.json']);
+	const sansFin = new Map(Array.from({ length: 20 }, (_, i) => [`t${i}`, { id: `t${i}`, base: `t${i + 1}` }]));
+	assert.equal(fichiersDeLaPreuve({ id: 'y', base: 't0', fichiers: [] }, sansFin).length, 8, 'une chaine qui ne finit pas s arrete');
 	assert.equal((await servirVerify(par('/verify/files/cle-autre.pub'), lecteurs())).status, 404);
 });

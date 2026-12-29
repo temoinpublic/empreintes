@@ -259,6 +259,37 @@ test('un lecteur borne a une base ne garde que la plus recente, et relit une bas
 	);
 });
 
+test('une base du jour en delta du dernier plein : deux bases gardees suffisent, le plein est lu une fois', async () => {
+	const f = (cle) => ({ cle, sha256: 'aa', jour: '2026-10-10' });
+	const plein = { id: '20261010T000000Z', precedente: '0', arbre: 'a', racine: 'r', feuilles: [f('a')] };
+	const tour = (id, base, cle, index) => ({ id, precedente: '0', arbre: 'a', racine: 'r', base, ajoutees: [{ index, ...f(cle) }], retirees: [] });
+	const publies = {
+		[`${plein.id}.json`]: plein,
+		'20261011T000000Z.delta.json': tour('20261011T000000Z', plein.id, 'b', 1),
+		'20261011T010000Z.delta.json': tour('20261011T010000Z', '20261011T000000Z', 'c', 2),
+		'20261011T020000Z.delta.json': tour('20261011T020000Z', '20261011T000000Z', 'd', 2),
+		'20261012T000000Z.delta.json': tour('20261012T000000Z', plein.id, 'e', 1),
+		'20261012T010000Z.delta.json': tour('20261012T010000Z', '20261012T000000Z', 'g', 2)
+	};
+	const lus = [];
+	const lire = lecteurDeReleves(
+		async (nom) => {
+			lus.push(nom);
+			return publies[nom] ?? null;
+		},
+		null,
+		{ bases: 2 }
+	);
+	const cles = async (id) => (await lire(id)).feuilles.map((x) => x.cle).join('');
+	assert.equal(await cles('20261011T000000Z'), 'ab');
+	assert.equal(await cles('20261011T010000Z'), 'abc');
+	assert.equal(await cles('20261011T020000Z'), 'abd');
+	assert.equal(await cles('20261012T000000Z'), 'ae');
+	assert.equal(await cles('20261012T010000Z'), 'aeg');
+	assert.equal(lus.filter((n) => n === `${plein.id}.json`).length, 1, 'le plein reste garde a cote de la base du jour');
+	assert.equal(lus.filter((n) => n === '20261011T000000Z.delta.json').length, 2, 'la base du 11 : lue pour elle-meme, puis une fois comme base');
+});
+
 test("la chaine entiere se verifie quand le dernier tour n'est publie qu'en delta", async () => {
 	const [base, suivant] = ids.slice(-2).map(lire);
 	const delta = deltaEntre(base, suivant);
