@@ -58,8 +58,8 @@ const fichierDuTour = (f) => /^\d{8}T\d{6}Z(\.delta)?\.json$/.exec(f)?.[0];
 const ids = [...new Set(fichiers.filter(fichierDuTour).map((f) => f.slice(0, 16)).filter((id) => ID_DE_TOUR.test(id)))].sort();
 const ancrages = fs.existsSync(path.join(DONNEES, 'ancrages.json')) ? lireJson(path.join(DONNEES, 'ancrages.json')) : { tours: {} };
 const fichierPublie = (id) => (fichiers.includes(`${id}.json`) ? `${id}.json` : `${id}.delta.json`);
-// Un tour a la fois, et seule la derniere base gardee : tenir tous les releves pleins ensemble faisait croitre la memoire avec le journal.
-const lireReleve = lecteurDeReleves((nom) => (fichiers.includes(nom) ? journal.lireJson(nom) : null), null, { bases: 1 });
+// Un tour a la fois, et deux bases gardees (le dernier plein, la base du jour qui en part) : tenir tous les releves pleins ensemble faisait croitre la memoire avec le journal.
+const lireReleve = lecteurDeReleves((nom) => (fichiers.includes(nom) ? journal.lireJson(nom) : null), null, { bases: 2 });
 const tours = [];
 const indexEnCours = creerLIndex();
 // Les versions des sources temoin (Memento, D-205), depuis la liste que l'entrepot publie avec le journal.

@@ -28,8 +28,8 @@ function octetsDe(h) {
 
 /**
  * Un tour publie EN DELTA (D-158) : `<id>.delta.json` au lieu de `<id>.json`,
- * les memes champs sans `feuilles`, plus `base` (l'identifiant du releve plein
- * dont il part), `ajoutees` (chaque feuille ajoutee, changee ou deplacee, avec
+ * les memes champs sans `feuilles`, plus `base` (l'identifiant du releve dont
+ * il part, plein ou lui-meme en delta), `ajoutees` (chaque feuille ajoutee, changee ou deplacee, avec
  * `index`, sa place dans la liste reconstruite) et `retirees` (les cles qui
  * sortent). L'arbre, la racine et la chaine ne changent pas : la racine ne
  * depend que des feuilles, et `verifierReleve` juge la reconstruction.
@@ -54,10 +54,12 @@ export function reconstruireReleve(base, delta) {
  * Un lecteur de releves qui rend chaque tour PLEIN, publie tel quel ou en
  * delta : `lireFichier(nom)` rend le JSON d'un fichier du journal, ou null
  * quand il n'est pas publie. `tours` (les resumes de `/tours.json`) epargne
- * l'essai du fichier plein a un tour dont le resume dit la base. Une base est
- * lue une fois par lecteur ; `bases` borne celles qu'il garde, les plus
- * recentes : une lecture de tous les tours dans l'ordre n'a besoin que de la
- * derniere, et les garder toutes faisait grossir la construction avec le journal.
+ * l'essai du fichier plein a un tour dont le resume dit la base. Une base peut
+ * etre elle-meme un tour en delta (la base du jour, en delta du dernier releve
+ * plein). Une base est lue une fois par lecteur ; `bases` borne celles qu'il
+ * garde, les dernieres servies : une lecture de tous les tours dans l'ordre a
+ * besoin d'une base par etage, et les garder toutes faisait grossir la
+ * construction avec le journal.
  */
 export function lecteurDeReleves(lireFichier, tours = null, { bases: garder = Infinity } = {}) {
 	const bases = new Map();
@@ -69,11 +71,13 @@ export function lecteurDeReleves(lireFichier, tours = null, { bases: garder = In
 		if (!releve) throw new Error(`${id} : aucun releve publie`);
 		if (!estUnDelta(releve)) return releve;
 		if (!(releve.base < id)) throw new Error(`${id} : la base ${releve.base} ne precede pas le tour`);
-		if (!bases.has(releve.base)) {
-			bases.set(releve.base, lire(releve.base, profondeur + 1));
-			for (const vieille of [...bases.keys()].slice(0, Math.max(0, bases.size - garder))) bases.delete(vieille);
-		}
-		return reconstruireReleve(await bases.get(releve.base), releve);
+		// Une base servie repasse en tete, et rien ne part avant qu'elle soit lue : la base d'une base (le dernier plein) reste a cote de celle du jour.
+		const base = bases.get(releve.base) ?? lire(releve.base, profondeur + 1);
+		bases.delete(releve.base);
+		bases.set(releve.base, base);
+		const plein = await base;
+		for (const vieille of [...bases.keys()].slice(0, Math.max(0, bases.size - garder))) bases.delete(vieille);
+		return reconstruireReleve(plein, releve);
 	}
 	return (id) => lire(id);
 }

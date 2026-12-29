@@ -44,20 +44,22 @@ function ancrage(tour) {
 }
 
 /**
- * Les fichiers qui suffisent a relire la preuve d'un tour : les siens, le releve
- * plein dont un tour publie en delta se reconstruit, et la cle post-quantique
- * qui signe sa racine.
+ * Les fichiers qui suffisent a relire la preuve d'un tour : les siens, les
+ * releves dont un tour publie en delta se reconstruit (sa base, et la base de
+ * sa base quand elle est elle-meme en delta, jusqu'au releve plein), et la cle
+ * post-quantique qui signe sa racine. `parId` : les resumes de `/tours.json`.
  */
-export function fichiersDeLaPreuve(tour) {
+export function fichiersDeLaPreuve(tour, parId = new Map()) {
 	const siens = tour?.fichiers ?? [];
-	const base = tour?.base ? [`${tour.base}.json`] : [];
+	const base = [];
+	for (let id = tour?.base; id && base.length < 8; id = parId.get(id)?.base) base.push(parId.get(id)?.base ? `${id}.delta.json` : `${id}.json`);
 	const cle = siens.includes(`${tour?.id}.racine.slh`) ? cleSlhDuTour(tour.id) : null;
 	return [...new Set([...siens, ...base, ...(cle ? [cle.fichier] : [])])];
 }
 
 /** Un constat : le jour ou l'empreinte a ete vue, le tour qui l'a inscrite, sa racine et ses fichiers. */
-function constat(vu, tour) {
-	const preuves = fichiersDeLaPreuve(tour).map(fichier).join(', ');
+function constat(vu, tour, parId) {
+	const preuves = fichiersDeLaPreuve(tour, parId).map(fichier).join(', ');
 	return `<article class="ok">
 <h2>Seen on ${jourEn(vu.jour)}</h2>
 <dl>
@@ -127,7 +129,7 @@ export async function pageDeVerification(empreinte, { lireJson, lignesDeposees }
 	}
 	const parId = new Map((tours?.tours ?? []).map((t) => [t.id, t]));
 	const premier = [...vus.map((v) => v.jour), ...lignes.map((l) => l.jour)].sort()[0];
-	const corps = `<p><code>${empreinte}</code></p>${lignes.map(depot).join('')}${vus.map((v) => constat(v, parId.get(v.premier))).join('')}`;
+	const corps = `<p><code>${empreinte}</code></p>${lignes.map(depot).join('')}${vus.map((v) => constat(v, parId.get(v.premier), parId)).join('')}`;
 	return html(200, page({ titre: `Dated proof: first seen on ${jourEn(premier)}`, canonique, corps }));
 }
 
