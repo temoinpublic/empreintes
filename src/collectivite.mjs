@@ -12,10 +12,10 @@ import { DEPARTEMENTS, departementDe, nomDuDepartement } from './departements.mj
 import { pourraitNommer } from './glane.mjs';
 import { nommeUnePersonne } from './personne.mjs';
 import { EDITIONS } from './edition.mjs';
-import { communeAIndexer } from './indexcommune.mjs';
+import { communeAIndexer, OBJETS_POUR_INDEXER } from './indexcommune.mjs';
 import { entreesDesActes } from './disparusactes.mjs';
 import { avecLesActes, itemsDesActes, pageAdresse, pageAdresses, pageCollectivite, pageCommunes, pageDepartement, pageIntrouvable, sectionDesActes } from './pages.mjs';
-import { actesAuPrefixe, actesDisparus, actesParCollectivite, DISPARUS_DES_ACTES_MAX, adressesDesActes, adressePublique, nombreDActes, PLAN_DES_ACTES_MAX, passageDeLActe, relectureDeLActe, serieDeLaCollectivite, versionsDeLaSource } from './service.mjs';
+import { actesAuPrefixe, actesDisparus, actesParCollectivite, DISPARUS_DES_ACTES_MAX, adressesDesActes, adressePublique, nombreDActes, objetsParCollectivite, PLAN_DES_ACTES_MAX, passageDeLActe, relectureDeLActe, serieDeLaCollectivite, versionsDeLaSource } from './service.mjs';
 
 const HTML = { 'content-type': 'text/html; charset=utf-8' };
 const LISTE = { ...HTML, 'cache-control': 'public, max-age=300' };
@@ -43,20 +43,23 @@ export async function reponseCollectivite({ db, code, commune, avant = null }) {
 }
 
 /**
- * Les communes qui ont au moins un acte date, `[{ insee, departement, actes }]`
+ * Les communes qui ont au moins un acte date, `[{ insee, departement, actes, objets, premier, jour }]`
  * par code INSEE : un acte depose sous le SIREN compte a la commune qu'il
- * designe, un SIREN qui n'en designe aucune ne compte nulle part.
+ * designe, un SIREN qui n'en designe aucune ne compte nulle part. `objets`, ses
+ * objets distincts, vaut 0 sous `OBJETS_POUR_INDEXER` actes ; de deux codes, le
+ * plus fourni compte, pour que le plan n'annonce jamais une page en noindex.
  */
 export async function communesAvecActes({ db, commune }) {
+	const objetsDe = await objetsParCollectivite({ db, auMoins: OBJETS_POUR_INDEXER });
 	const parInsee = new Map();
 	for (const { code, actes, premier, jour } of await actesParCollectivite({ db })) {
 		const insee = estUnInsee(code) ? code : (await commune(code))?.insee;
 		if (!insee) continue;
-		const avant = parInsee.get(insee) ?? { actes: 0, premier: null, jour: null };
-		parInsee.set(insee, { actes: avant.actes + actes, premier: plusAncien(avant.premier, premier), jour: plusRecent(avant.jour, jour) });
+		const avant = parInsee.get(insee) ?? { actes: 0, objets: 0, premier: null, jour: null };
+		parInsee.set(insee, { actes: avant.actes + actes, objets: Math.max(avant.objets, objetsDe.get(code) ?? 0), premier: plusAncien(avant.premier, premier), jour: plusRecent(avant.jour, jour) });
 	}
 	return [...parInsee]
-		.map(([insee, { actes, premier, jour }]) => ({ insee, departement: departementDe(insee), actes, premier, jour }))
+		.map(([insee, compte]) => ({ insee, departement: departementDe(insee), ...compte }))
 		.sort((a, b) => a.insee.localeCompare(b.insee));
 }
 

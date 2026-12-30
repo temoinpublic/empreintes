@@ -506,14 +506,14 @@ export const SERIE_MAX = 500;
  */
 export async function serieDeLaCollectivite({ db, codes, limite = SERIE_MAX, avant = null }) {
 	const marques = codes.map(() => '?').join(', ');
-	const compte = await un(db, `SELECT COUNT(*) AS n, MIN(d.jour) AS depuis, MAX(d.jour) AS dernier FROM acte a JOIN depot d ON d.recu = a.recu WHERE a.collectivite IN (${marques})`, ...codes);
+	const compte = await un(db, `SELECT COUNT(*) AS n, COUNT(DISTINCT a.objet) AS objets, MIN(d.jour) AS depuis, MAX(d.jour) AS dernier FROM acte a JOIN depot d ON d.recu = a.recu WHERE a.collectivite IN (${marques})`, ...codes);
 	const borne = avantLeCurseur(avant);
 	const { results } = await db
 		.prepare(`SELECT d.jour, d.place, d.sha256, d.recu, a.collectivite, a.nature, a.objet, a.url FROM acte a JOIN depot d ON d.recu = a.recu WHERE a.collectivite IN (${marques})${borne.sql} ORDER BY d.jour DESC, d.place DESC LIMIT ?`)
 		.bind(...codes, ...borne.args, limite + 1)
 		.all();
 	const { lignes, suivant } = pageDe(results, limite);
-	return { total: Number(compte.n), depuis: compte.depuis ?? null, dernier: compte.dernier ?? null, actes: lignes, suivant, suite: Boolean(avant) };
+	return { total: Number(compte.n), objets: Number(compte.objets), depuis: compte.depuis ?? null, dernier: compte.dernier ?? null, actes: lignes, suivant, suite: Boolean(avant) };
 }
 
 /** Le compte d'actes rattaches de chaque code de collectivite (INSEE ou SIREN), avec son premier et son dernier jour de datation, `[{ code, actes, premier, jour }]`. */
@@ -522,6 +522,18 @@ export async function actesParCollectivite({ db }) {
 		.prepare('SELECT collectivite AS code, COUNT(*) AS actes, MIN((SELECT MIN(d.jour) FROM depot d WHERE d.recu = a.recu)) AS premier, MAX((SELECT MAX(d.jour) FROM depot d WHERE d.recu = a.recu)) AS jour FROM acte a GROUP BY collectivite')
 		.all();
 	return results.map((r) => ({ code: r.code, actes: Number(r.actes), premier: r.premier ?? null, jour: r.jour ?? null }));
+}
+
+/**
+ * Le nombre d'objets distincts de chaque code de collectivite qui a au moins `auMoins` actes, `Map(code -> objets)`.
+ * Les autres ne sont pas comptes : sur toute la base, ce compte double le temps de la requete precedente.
+ */
+export async function objetsParCollectivite({ db, auMoins }) {
+	const { results } = await db
+		.prepare('SELECT collectivite AS code, COUNT(DISTINCT objet) AS objets FROM acte WHERE collectivite IN (SELECT collectivite FROM acte GROUP BY collectivite HAVING COUNT(*) >= ?) GROUP BY collectivite')
+		.bind(auMoins)
+		.all();
+	return new Map(results.map((r) => [r.code, Number(r.objets)]));
 }
 
 /** L'acte rattache que porte un recu, `{ collectivite, nature, objet, url }` ; null pour tout autre depot. */

@@ -1,4 +1,4 @@
-import { ACTES_POUR_INDEXER, communeAIndexer } from '../src/indexcommune.mjs';
+import { OBJETS_POUR_INDEXER, communeAIndexer } from '../src/indexcommune.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { baseDeTest } from './d1.mjs';
@@ -46,7 +46,7 @@ test('le nom se relit dans son fragment ; absent ou illisible, il manque sans fa
 	assert.equal(await communeDe('17133', async () => new Response('pas du json')), null);
 });
 
-async function baseAvecActes({ actesEnPlus = 0 } = {}) {
+async function baseAvecActes({ actesEnPlus = 0, memeObjet = false } = {}) {
 	const db = baseDeTest();
 	const annuaire = async (code) => (['17133', '211701339'].includes(code) ? [['cravans.fr', '']] : null);
 	const deposerActe = (n, url, collectivite, nature, jour, libelle = 'Budget primitif') => {
@@ -65,7 +65,7 @@ async function baseAvecActes({ actesEnPlus = 0 } = {}) {
 	// Un acte d'avant l'objet obligatoire.
 	db.sqlite.prepare("UPDATE acte SET objet = NULL WHERE nature = 'arrete'").run();
 	await deposerActe(3, 'https://ailleurs.fr/pv-3.pdf', '17133', 'decision', '2026-10-12');
-	for (let n = 10; n < 10 + actesEnPlus; n++) await deposerActe(n, `https://www.cravans.fr/pv-${n}.pdf`, '17133', 'deliberation', '2026-10-11');
+	for (let n = 10; n < 10 + actesEnPlus; n++) await deposerActe(n, `https://www.cravans.fr/pv-${n}.pdf`, '17133', 'deliberation', '2026-10-11', memeObjet ? 'Procès-verbal' : `Délibération ${n}`);
 	return db;
 }
 
@@ -193,8 +193,8 @@ test("l'index ne compte que les communes datees, un acte sous le SIREN a sa comm
 	const db = await baseAvecDeuxDepartements();
 	const communes = await communesAvecActes({ db, commune });
 	assert.deepEqual(communes, [
-		{ insee: '17133', departement: '17', actes: 2, premier: '2026-10-11', jour: '2026-10-12' },
-		{ insee: '37018', departement: '37', actes: 1, premier: null, jour: null }
+		{ insee: '17133', departement: '17', actes: 2, objets: 0, premier: '2026-10-11', jour: '2026-10-12' },
+		{ insee: '37018', departement: '37', actes: 1, objets: 0, premier: null, jour: null }
 	]);
 	assert.deepEqual(departementsDe(communes), [
 		{ code: '17', nom: 'Charente-Maritime', communes: 1, actes: 2 },
@@ -246,7 +246,7 @@ test('la page d une commune nomme son departement et invite la commune a dater s
 });
 
 test('le plan des communes porte l index, les departements et chaque commune a indexer ; les robots le nomment en francais seulement', async () => {
-	const db = await baseAvecDeuxDepartements({ actesEnPlus: 20 });
+	const db = await baseAvecDeuxDepartements({ actesEnPlus: OBJETS_POUR_INDEXER });
 	const plan = planDesCommunes(await communesAvecActes({ db, commune }));
 	assert.deepEqual([...plan.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [
 		'https://temoinpublic.fr/collectivite',
@@ -298,7 +298,7 @@ test('les Functions de l index, du departement et du plan servent leurs reponses
 	assert.match(await plan.text(), /<loc>https:\/\/temoinpublic.fr\/collectivite\/departement\/37<\/loc>/);
 });
 
-test("une commune mince reste servie et liee, noindex,follow et hors du plan ; vingt actes sur deux jours l'y font entrer", async () => {
+test("une commune mince reste servie et liee, noindex,follow et hors du plan ; cent objets distincts sur deux jours l'y font entrer, cent fois le meme libelle non", async () => {
 	const mince = await baseAvecActes();
 	const page = await reponseCollectivite({ db: mince, code: '17133', commune });
 	assert.equal(page.statut, 200);
@@ -307,16 +307,19 @@ test("une commune mince reste servie et liee, noindex,follow et hors du plan ; v
 	assert.match(page.corps, /href="\/actes\/17133\/2026-10-11\/deliberation-111111111111"/, 'les liens restent suivis');
 	assert.doesNotMatch(planDesCommunes(await communesAvecActes({ db: mince, commune })), /collectivite\/17133</);
 	assert.match((await reponseDepartement({ db: mince, code: '17', commune })).corps, /<a href="\/collectivite\/17133">Cravans<\/a>/, 'la page reste liee depuis son departement');
-	const pleine = await baseAvecActes({ actesEnPlus: 20 });
+	const repetee = await baseAvecActes({ actesEnPlus: OBJETS_POUR_INDEXER, memeObjet: true });
+	assert.match((await reponseCollectivite({ db: repetee, code: '17133', commune })).corps, /<meta name="robots" content="noindex,follow">/);
+	assert.doesNotMatch(planDesCommunes(await communesAvecActes({ db: repetee, commune })), /collectivite\/17133</);
+	const pleine = await baseAvecActes({ actesEnPlus: OBJETS_POUR_INDEXER });
 	assert.doesNotMatch((await reponseCollectivite({ db: pleine, code: '17133', commune })).corps, /noindex/);
 	assert.match(planDesCommunes(await communesAvecActes({ db: pleine, commune })), /<loc>https:\/\/temoinpublic.fr\/collectivite\/17133<\/loc>/);
 });
 
-test('une commune entre a l index avec vingt actes dates sur deux jours', () => {
-	assert.equal(communeAIndexer({ actes: ACTES_POUR_INDEXER, premier: '2026-10-11', jour: '2026-10-12' }), true);
-	assert.equal(communeAIndexer({ actes: ACTES_POUR_INDEXER - 1, premier: '2026-10-11', jour: '2026-10-12' }), false);
-	assert.equal(communeAIndexer({ actes: 500, premier: '2026-10-11', jour: '2026-10-11' }), false);
-	assert.equal(communeAIndexer({ actes: 500, premier: null, jour: null }), false);
+test('une commune entre a l index avec cent objets distincts dates sur deux jours', () => {
+	assert.equal(communeAIndexer({ objets: OBJETS_POUR_INDEXER, premier: '2026-10-11', jour: '2026-10-12' }), true);
+	assert.equal(communeAIndexer({ objets: OBJETS_POUR_INDEXER - 1, premier: '2026-10-11', jour: '2026-10-12' }), false);
+	assert.equal(communeAIndexer({ objets: 500, premier: '2026-10-11', jour: '2026-10-11' }), false);
+	assert.equal(communeAIndexer({ objets: 500, premier: null, jour: null }), false);
 });
 
 import { COMMUNES_MS, communesEnMemoire } from '../src/collectivite.mjs';
