@@ -216,6 +216,8 @@ th, td { text-align: left; padding: 0.55rem 0.7rem 0.55rem 0; border-bottom: 1px
 th { color: var(--doux); font-weight: 600; font-size: 0.85rem; }
 .n { text-align: right; font-variant-numeric: tabular-nums; }
 td a + a { margin-left: 0.5rem; }
+/* L'objet d'un acte vient du site de la commune, parfois d'un seul tenant (`Délibération_2026_n°73_...`). */
+td.objet { overflow-wrap: anywhere; }
 table.doc td:first-child { width: 45%; }
 table.doc code { overflow-wrap: anywhere; }
 
