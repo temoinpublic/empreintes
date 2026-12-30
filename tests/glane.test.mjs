@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SANS_OBJET, acteDuLien, communesDuReleve, communesServies, enLargeurDAbord, liensDe, lotsDuPassage, natureDe, normaliser, objetDe, pagesCandidates, pdfsDe, reglesRobots, robotsPermet, scoreDePage, texteDuHtml } from '../src/glane.mjs';
+import { SANS_OBJET, acteDuLien, communesDuReleve, communesServies, enLargeurDAbord, liensDe, lotsDuPassage, natureDe, normaliser, objetDe, pagesCandidates, pdfsDe, recusDuPassage, reglesRobots, robotsPermet, scoreDePage, texteDuHtml } from '../src/glane.mjs';
 
 const ICI = 'https://www.ville-echillais.fr/';
 const sites = [['ville-echillais.fr', '']];
@@ -364,4 +364,21 @@ test('le disjoncteur par defaut : 20 echecs, 5 min, l horloge du systeme', () =>
 	assert.equal(d.ouvert, true);
 	assert.ok(d.reprise - Date.now() > 4 * 60000);
 	assert.equal(d.permet(), false);
+});
+
+test('un fichier publie a deux adresses, dont une retiree, est vu une fois et jamais absent', () => {
+	const pdfs = {
+		'https://mairie.fr/a.pdf': { id: 'meme', code: '17300' },
+		'https://mairie.fr/copie-de-a.pdf': { id: 'meme', code: '17300' },
+		'https://mairie.fr/b.pdf': { id: 'retire', code: '17300' },
+		'https://mairie.fr/copie-de-b.pdf': { id: 'retire', code: '17300' },
+		'https://mairie.fr/ancien.pdf': { id: 'sans-commune' },
+		'https://mairie.fr/refuse.pdf': { statut: 422, code: '17300' },
+		'https://ailleurs.fr/c.pdf': { id: 'autre', code: '37261' }
+	};
+	const recus = (...publies) => recusDuPassage(pdfs, { code: '17300', site: 'mairie.fr', publies: new Set(publies) });
+	const attendu = { vus: ['meme'], absents: ['retire', 'sans-commune'] };
+	assert.deepEqual(recus('https://mairie.fr/a.pdf'), attendu);
+	assert.deepEqual(recus('https://mairie.fr/copie-de-a.pdf'), attendu);
+	assert.deepEqual(recus('https://mairie.fr/a.pdf', 'https://mairie.fr/copie-de-a.pdf'), attendu);
 });

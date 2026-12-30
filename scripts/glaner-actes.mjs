@@ -39,7 +39,7 @@ import { ecrireLEtat, lireLEtat } from '../src/etat-glane.mjs';
 import { armerLaGardeDArret } from '../src/garde-arret.mjs';
 import { fileBornee } from '../src/file-bornee.mjs';
 import { Sentinelle, veiller } from '../src/sentinelle.mjs';
-import { AGENT_GLANE, Disjoncteur, aRelire, relireSansPasserSonTour, acteDuLien, communesDuReleve, coucheTexte, communesServies, documentBudgetaireDe, enLargeurDAbord, identiteDuPdf, estUnePasserelle, issueDeRelecture, liensDe, lotsDuPassage, pagesBudget, pagesCandidates, pdfsDe, refusDeDepot, reglesRobots, robotsPermet, statutLu, telechargementsDe } from '../src/glane.mjs';
+import { AGENT_GLANE, Disjoncteur, aRelire, relireSansPasserSonTour, acteDuLien, communesDuReleve, coucheTexte, communesServies, documentBudgetaireDe, enLargeurDAbord, identiteDuPdf, estUnePasserelle, issueDeRelecture, liensDe, lotsDuPassage, pagesBudget, pagesCandidates, pdfsDe, recusDuPassage, refusDeDepot, reglesRobots, robotsPermet, statutLu, telechargementsDe } from '../src/glane.mjs';
 
 const { values: options } = parseArgs({
 	options: {
@@ -304,27 +304,10 @@ async function deposer(code, acte) {
 	return r.status === 201 ? 'depose' : r.status === 422 ? `422-${refusDeDepot(422, corps).classe}` : String(r.status);
 }
 
-/**
- * Les recus des actes de la commune encore lies (`vus`) et disparus (`absents`)
- * a ce passage ; un PDF depose avant que l'etat ne garde la commune lui revient
- * par l'adresse de son site.
- */
-function passageDe(code, site, pdfs) {
-	const vus = [];
-	const absents = [];
-	// `for in` et non `Object.entries` : une copie de tout l'etat par commune, 35 000 fois par passage.
-	for (const url in etat.pdfs) {
-		const e = etat.pdfs[url];
-		if (!e.id || !(e.code === code || (!e.code && url.startsWith(`https://${site}/`)))) continue;
-		(pdfs.has(url) ? vus : absents).push(e.id);
-	}
-	return { vus, absents };
-}
-
 /** Le passage d'une commune, envoye au service ; rien en lecture seche ni sans page d'actes lue en entier. */
 async function noterLePassage(code, site, pdfs, lus) {
 	if (options.sec || pdfs.size === 0 || lus.some((s) => s !== 200)) return 'passage-non';
-	const { vus, absents } = passageDe(code, site, pdfs);
+	const { vus, absents } = recusDuPassage(etat.pdfs, { code, site, publies: pdfs });
 	if (vus.length + absents.length === 0) return 'passage-vide';
 	try {
 		let statut = 200;

@@ -627,6 +627,27 @@ export function communesDuReleve(tsv) {
 export const statutLu = (lecture) => (lecture.tronque ? 'tronque' : lecture.statut);
 
 /**
+ * Les recus des actes d'une commune encore lies (`vus`) et disparus (`absents`)
+ * a ce passage, chacun une fois ; un PDF depose avant que l'etat (`etatPdfs`) ne
+ * garde la commune lui revient par l'adresse de son site. `publies` porte les
+ * adresses trouvees sur ses pages. Le meme fichier publie a deux adresses n'a
+ * qu'un recu : une seule encore liee suffit a le dire vu, sinon le service
+ * refuse tout le lot (un recu a la fois vu et absent).
+ */
+export function recusDuPassage(etatPdfs, { code, site, publies }) {
+	const vus = new Set();
+	const absents = new Set();
+	// `for in` et non `Object.entries` : une copie de tout l'etat par commune, 35 000 fois par passage.
+	for (const url in etatPdfs) {
+		const e = etatPdfs[url];
+		if (!e.id || !(e.code === code || (!e.code && url.startsWith(`https://${site}/`)))) continue;
+		(publies.has(url) ? vus : absents).add(e.id);
+	}
+	for (const id of vus) absents.delete(id);
+	return { vus: [...vus], absents: [...absents] };
+}
+
+/**
  * Les envois d'un passage, en lots bornes : tous les recus partent, au plus
  * `vus` et `absents` par envoi (le service en admet 500 a la fois). Couper la
  * liste a la premiere borne laissait les recus suivants d'une grande commune

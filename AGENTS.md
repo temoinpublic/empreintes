@@ -329,7 +329,9 @@ Surface publique et miroir du journal des empreintes de l'entrepot (D-158).
   de la glane : apres une commune dont chaque page s'est lue en 200, elle poste a
   `POST /api/passages` (jeton de la flotte) les recus encore lies (`vue`) et non
   retrouves (`absente`), table `passage` ; une version plus recente a la meme
-  source l'emporte sur la page.
+  source l'emporte sur la page. Un fichier publie a deux adresses n'a qu'un recu :
+  une seule encore liee le dit vu (`recusDuPassage`), le service refusant un recu
+  a la fois vu et absent avec tout son lot.
 - Le schema ouvert de l'adresse (D-205, morceau 5) : `src/schemaadresse.mjs` (pur) le
   construit depuis les constantes du resolveur, jamais recopie ; la construction ecrit
   `dist/schema/adresse-des-actes/<version>.json` (JSON Schema de la fiche, forme et
