@@ -449,7 +449,7 @@ ${suite(`/collectivite/${code}`, serie.suivant, 'Actes plus anciens')}`
 		titre: `${nom}, actes datés`,
 		description: `Actes de ${nom} datés à leur adresse sur le site officiel de la commune${NBSP}: date de mise en ligne, nature, objet, reçu.`,
 		chemin: `/collectivite/${code}`,
-		indexer: serie.total > 0 && !serie.suite && communeAIndexer({ actes: serie.total, premier: serie.depuis, jour: serie.dernier }),
+		indexer: serie.total > 0 && !serie.suite && communeAIndexer({ objets: serie.objets, premier: serie.depuis, jour: serie.dernier }),
 		corps: `<h1>${nom}</h1>
 <p class="sous-titre">${codes}</p>
 <h2>${titreDeSerie(serie.total)}</h2>
