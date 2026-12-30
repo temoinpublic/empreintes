@@ -282,3 +282,13 @@ test('aucune regle ne pose un champ de saisie sous 16 px', () => {
 	assert.deepEqual(petites.map(([, selecteur]) => selecteur.trim()), []);
 	assert.match(css, /input\[type='text'\][^{]*\{[^}]*font-size: 1rem/);
 });
+
+test("l'objet d'un acte se coupe ou il faut : un libelle sans espace n'elargit pas la page d'une commune", () => {
+	// Mesure du 2026-12-29 a 375 px : `Délibération_2026_n°73_enfouissement_...` poussait
+	// le tableau de /collectivite/38034 a 705 px, et 9 communes sur 45 debordaient.
+	const objet = 'Délibération_2026_n°73_enfouissement_des_réseaux_secs_rue_du_stade';
+	const page = pageCollectivite({ code: '38034', commune: { nom: 'Beaurepaire', insee: '38034', siren: null }, serie: { total: 1, actes: [{ jour: '2026-12-23', place: 3, sha256: 'c'.repeat(64), recu: 'd'.repeat(64), nature: 'deliberation', objet }] } });
+	assert.match(page, new RegExp(`<td class="objet">${objet}</td>`));
+	const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+	assert.match(css, /(^|\n)td\.objet \{ overflow-wrap: anywhere; \}/);
+});

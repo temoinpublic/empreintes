@@ -432,7 +432,7 @@ export function pageCollectivite({ code, commune, serie, departement = null }) {
 	const lignes = serie.actes
 		.map(
 			(a) =>
-				`<tr><td>${jourFr(a.jour)}</td><td>${majuscule(NATURES[a.nature] ?? a.nature)}</td><td>${objetDe(a)}</td><td><a href="${cheminDeLActe({ collectivite: code, ...a })}">Preuve</a></td></tr>`
+				`<tr><td>${jourFr(a.jour)}</td><td>${majuscule(NATURES[a.nature] ?? a.nature)}</td><td class="objet">${objetDe(a)}</td><td><a href="${cheminDeLActe({ collectivite: code, ...a })}">Preuve</a></td></tr>`
 		)
 		.join('\n');
 	const tableau = serie.actes.length
@@ -964,7 +964,7 @@ ${MARQUE_DES_ACTES}
 export const MARQUE_DES_ACTES = '<!-- actes-des-communes -->';
 
 const ligneDActe = (d, nomDe) =>
-	`<tr><td>${jourFr(d.date)}</td><td>${EVENEMENTS[d.classe]}</td><td><a href="/collectivite/${d.collectivite}">${echapper(nomDe(d.collectivite) ?? d.collectivite)}</a></td><td><a href="${echapper(d.url)}">${echapper(d.objet ?? nomDuDocument(d.url))}</a></td><td class="n">${d.http ?? ''}</td><td><a href="${d.preuve}">Version du ${jourFr(d.avant.jour)}</a></td></tr>`;
+	`<tr><td>${jourFr(d.date)}</td><td>${EVENEMENTS[d.classe]}</td><td><a href="/collectivite/${d.collectivite}">${echapper(nomDe(d.collectivite) ?? d.collectivite)}</a></td><td class="objet"><a href="${echapper(d.url)}">${echapper(d.objet ?? nomDuDocument(d.url))}</a></td><td class="n">${d.http ?? ''}</td><td><a href="${d.preuve}">Version du ${jourFr(d.avant.jour)}</a></td></tr>`;
 
 /** La section des actes des communes disparus ou remplaces ; vide sans entree. `nomDe(code)` rend le nom de la commune ou null. */
 export function sectionDesActes({ entrees, nomDe = () => null }) {

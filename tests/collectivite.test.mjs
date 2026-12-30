@@ -79,8 +79,8 @@ test("la page d'une commune liste ses actes rattaches, sous ses deux codes, du p
 	assert.match(r.corps, /<h2>2 actes datés<\/h2>/);
 	assert.match(r.corps, /<th>En ligne le<\/th><th>Nature<\/th><th>Objet<\/th><th>Preuve<\/th>/);
 	assert.ok(r.corps.indexOf('12/10/2026') < r.corps.indexOf('11/10/2026'));
-	assert.match(r.corps, /<td>Arrêté<\/td><td><a href="https:\/\/www.cravans.fr\/arrete-2.pdf">Sans objet<\/a><\/td>/);
-	assert.match(r.corps, /<td>Délibération<\/td><td><a href="https:\/\/www.cravans.fr\/pv-1.pdf">Budget primitif<\/a><\/td>/);
+	assert.match(r.corps, /<td>Arrêté<\/td><td class="objet"><a href="https:\/\/www.cravans.fr\/arrete-2.pdf">Sans objet<\/a><\/td>/);
+	assert.match(r.corps, /<td>Délibération<\/td><td class="objet"><a href="https:\/\/www.cravans.fr\/pv-1.pdf">Budget primitif<\/a><\/td>/);
 	assert.ok(!r.corps.includes('Décision'), 'un acte declare reste hors de la serie');
 	assert.match(r.corps, /<a href="\/actes\/17133\/2026-10-11\/deliberation-111111111111">Preuve<\/a>/);
 	assert.match(r.corps, /<a href="\/actes\/211701339\/2026-10-12\/arrete-222222222222">Preuve<\/a>/);
