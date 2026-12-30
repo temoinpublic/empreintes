@@ -1,5 +1,5 @@
 {
- "dernier": "20261230T070026Z",
+ "dernier": "20261230T092259Z",
  "tours": {
   "20261011T041935Z": {
    "ots": "bitcoin",
@@ -9045,15 +9045,37 @@
    "bloc": 982278
   },
   "20261230T070026Z": {
-   "ots": "calendrier",
+   "ots": "bitcoin",
    "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
    "racine": "405e5f5db232474d854b98d6c8810b8171dd40fded4dc4ee5c88a5d4af56a920",
    "feuilles": 163345,
-   "maj": "2026-12-30T09:06:55.798Z",
+   "maj": "2026-12-30T11:17:35.824Z",
    "signature": {
     "etat": "signe",
     "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
     "sigT": "2026-12-30T09:06:55Z"
+   },
+   "signatureSlh": {
+    "etat": "signe",
+    "cle": "c1eccce60b9e07019b60e86f8c65836332a302f5140e09df54e7c762bc989f9c",
+    "octets": 7856
+   },
+   "horodatage": {
+    "etat": "deja",
+    "tour": "20261230T004121Z"
+   },
+   "bloc": 982286
+  },
+  "20261230T092259Z": {
+   "ots": "calendrier",
+   "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
+   "racine": "d2a592093624b62bec026de622bd7208ee33662dd023f155c4fad2a32309c364",
+   "feuilles": 163346,
+   "maj": "2026-12-30T11:17:35.824Z",
+   "signature": {
+    "etat": "signe",
+    "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
+    "sigT": "2026-12-30T11:17:35Z"
    },
    "signatureSlh": {
     "etat": "signe",
