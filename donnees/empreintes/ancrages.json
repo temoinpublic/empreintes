@@ -1,5 +1,5 @@
 {
- "dernier": "20270101T101057Z",
+ "dernier": "20270101T150417Z",
  "tours": {
   "20261011T041935Z": {
    "ots": "bitcoin",
@@ -9451,11 +9451,11 @@
    "bloc": 982579
   },
   "20270101T072620Z": {
-   "ots": "calendrier",
+   "ots": "bitcoin",
    "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
    "racine": "fcee96bf6e7afd65df145be348f7f2ace5c2456e35dffae3c0b14c45cf90ee55",
    "feuilles": 166098,
-   "maj": "2027-01-01T09:53:21.487Z",
+   "maj": "2027-01-01T14:55:59.712Z",
    "signature": {
     "etat": "signe",
     "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
@@ -9469,18 +9469,62 @@
    "horodatage": {
     "etat": "deja",
     "tour": "20270101T011538Z"
-   }
+   },
+   "bloc": 982611
   },
   "20270101T101057Z": {
-   "ots": "calendrier",
+   "ots": "bitcoin",
    "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
    "racine": "f4891870f7e567614c85b187cb6644a6e01a8228cb95e0efcb5dbf38a3edae78",
    "feuilles": 166106,
-   "maj": "2027-01-01T12:32:12.723Z",
+   "maj": "2027-01-01T14:55:59.712Z",
    "signature": {
     "etat": "signe",
     "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
     "sigT": "2027-01-01T12:32:12Z"
+   },
+   "signatureSlh": {
+    "etat": "signe",
+    "cle": "c1eccce60b9e07019b60e86f8c65836332a302f5140e09df54e7c762bc989f9c",
+    "octets": 7856
+   },
+   "horodatage": {
+    "etat": "deja",
+    "tour": "20270101T011538Z"
+   },
+   "bloc": 982617
+  },
+  "20270101T123851Z": {
+   "ots": "calendrier",
+   "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
+   "racine": "b90cf8a8dee5a2a74b87eff415d25c2a47a3f378bd90b8c23a774c067bf5bcc0",
+   "feuilles": 166107,
+   "maj": "2027-01-01T14:55:59.712Z",
+   "signature": {
+    "etat": "signe",
+    "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
+    "sigT": "2027-01-01T14:55:59Z"
+   },
+   "signatureSlh": {
+    "etat": "signe",
+    "cle": "c1eccce60b9e07019b60e86f8c65836332a302f5140e09df54e7c762bc989f9c",
+    "octets": 7856
+   },
+   "horodatage": {
+    "etat": "deja",
+    "tour": "20270101T011538Z"
+   }
+  },
+  "20270101T150417Z": {
+   "ots": "calendrier",
+   "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
+   "racine": "af1ece6dcc9da99528e834f3b68a2eb755cc4f194a7811a398e2407c5f5a17da",
+   "feuilles": 166107,
+   "maj": "2027-01-01T15:09:18.544Z",
+   "signature": {
+    "etat": "signe",
+    "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
+    "sigT": "2027-01-01T15:09:18Z"
    },
    "signatureSlh": {
     "etat": "signe",
