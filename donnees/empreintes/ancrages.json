@@ -1,5 +1,5 @@
 {
- "dernier": "20270101T225634Z",
+ "dernier": "20270102T011806Z",
  "tours": {
   "20261011T041935Z": {
    "ots": "bitcoin",
@@ -9627,11 +9627,11 @@
    "bloc": 982681
   },
   "20270101T225634Z": {
-   "ots": "calendrier",
+   "ots": "bitcoin",
    "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
    "racine": "2cc33028ae57641be6907ae375876fc9c4de6fc60ea0071934c3361e83c7b5b8",
    "feuilles": 166108,
-   "maj": "2027-01-02T00:47:16.779Z",
+   "maj": "2027-01-02T04:52:10.917Z",
    "signature": {
     "etat": "signe",
     "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
@@ -9645,6 +9645,55 @@
    "horodatage": {
     "etat": "deja",
     "tour": "20270101T011538Z"
+   },
+   "bloc": 982693
+  },
+  "20270102T010137Z": {
+   "ots": "bitcoin",
+   "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
+   "racine": "dd6bc3186db14251a20ba6b015fd6907758aa91f4f32769409cc91fdc441681a",
+   "feuilles": 166108,
+   "maj": "2027-01-02T04:52:10.917Z",
+   "signature": {
+    "etat": "signe",
+    "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
+    "sigT": "2027-01-02T01:06:51Z"
+   },
+   "signatureSlh": {
+    "etat": "signe",
+    "cle": "c1eccce60b9e07019b60e86f8c65836332a302f5140e09df54e7c762bc989f9c",
+    "octets": 7856
+   },
+   "horodatage": {
+    "etat": "fait",
+    "instant": "2027-01-02T01:06:56.000Z",
+    "serie": "0x583E28FC313E99E3E89ADB49BCFF9D645C0AA3EA",
+    "politique": "0.4.0.2023.1.1",
+    "signataire": "DirName:/C=ES/O=Sectigo (Europe) SL/CN=Sectigo Qualified Time Stamping Signer #3",
+    "prestataire": "timestamp.sectigo.com",
+    "verifie": true
+   },
+   "bloc": 982695
+  },
+  "20270102T011806Z": {
+   "ots": "calendrier",
+   "detail": "https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com",
+   "racine": "186ceb854e69a8c15137832e755945c860d86a3266e896bda9260ee3e9913853",
+   "feuilles": 166703,
+   "maj": "2027-01-02T04:52:10.917Z",
+   "signature": {
+    "etat": "signe",
+    "certificat": "5263feba5fc71c4725c93328c0c75a94fc4e1b632bb9ff01574239551ab34b80",
+    "sigT": "2027-01-02T04:52:10Z"
+   },
+   "signatureSlh": {
+    "etat": "signe",
+    "cle": "c1eccce60b9e07019b60e86f8c65836332a302f5140e09df54e7c762bc989f9c",
+    "octets": 7856
+   },
+   "horodatage": {
+    "etat": "deja",
+    "tour": "20270102T010137Z"
    }
   }
  }
